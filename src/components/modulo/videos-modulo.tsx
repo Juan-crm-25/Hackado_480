@@ -18,6 +18,8 @@ import { type Respuestas, cuantasRespondidas } from "@/components/test-modulo/lo
 import { Button } from "@/components/ui/button";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { VideoYoutube } from "@/components/video-youtube";
+import { animoTest } from "@/components/tutor/animo-tutor";
+import { AvatarMarca } from "@/components/tutor/avatar-marca";
 import type { ClaseCatalogo } from "@/lib/catalogo-bd";
 import { leerRespuesta, mensajeDeError } from "@/lib/peticiones";
 import type { EjercicioPublico, PeticionTestVideo, ResultadoTestVideo, TestsVideos } from "@/lib/types";
@@ -423,7 +425,12 @@ export function TestVideo({
 
   let contenido: React.ReactNode;
   if (superado) {
-    contenido = <p className="text-sm">Has superado este test: el siguiente vídeo ya está desbloqueado.</p>;
+    contenido = (
+      <p className="flex items-center gap-3 text-sm">
+        <AvatarMarca mood="happy" size={40} />
+        Has superado este test: el siguiente vídeo ya está desbloqueado.
+      </p>
+    );
   } else if (preguntas === null) {
     contenido = error ? (
       <div className="flex flex-col items-start gap-2">
@@ -439,6 +446,7 @@ export function TestVideo({
     contenido = <p className="text-sm">Este vídeo todavía no tiene test: el siguiente ya está abierto.</p>;
   } else {
     const completas = cuantasRespondidas(preguntas, respuestas) === preguntas.length;
+    const animo = animoTest({ comprobando, superado: false, fallado: !!resultado && !resultado.superado });
     contenido = (
       <form onSubmit={comprobar} className="flex flex-col gap-3">
         <ol className="flex flex-col gap-3">
@@ -464,6 +472,7 @@ export function TestVideo({
           <Button type="submit" disabled={!completas || comprobando}>
             {comprobando ? "Comprobando…" : resultado ? "Volver a comprobar" : "Comprobar"}
           </Button>
+          {animo !== "idle" && <AvatarMarca mood={animo} size={40} />}
           <p aria-live="polite" className="text-sm">
             {resultado && !resultado.superado ? "Alguna no es correcta: repasa y vuelve a intentarlo" : ""}
           </p>

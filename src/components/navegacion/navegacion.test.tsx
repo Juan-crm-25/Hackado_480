@@ -76,6 +76,13 @@ describe("barra inferior (móvil)", () => {
   it("sin ruta conocida no marca ninguno", () => {
     expect(renderToStaticMarkup(<BarraInferior pathname={null} />)).not.toContain("aria-current");
   });
+
+  it("el Tutor (IA) lleva el avatar del tutor, no el icono de mensaje", () => {
+    for (const html of [renderToStaticMarkup(<BarraInferior pathname="/" />), renderToStaticMarkup(<BarraLateral pathname="/" />)]) {
+      expect(html).not.toContain("lucide-message-circle");
+      expect(html).toContain("aa-idle");
+    }
+  });
 });
 
 describe("menú Más", () => {

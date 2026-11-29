@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { leerRespuesta, mensajeDeError } from "@/lib/peticiones";
 import type { EjercicioPublico, ResultadoPregunta, ResultadoTestModulo, TestModulo } from "@/lib/types";
+import { animoTest } from "@/components/tutor/animo-tutor";
+import { AvatarMarca } from "@/components/tutor/avatar-marca";
 import { cn } from "@/lib/utils";
 import { type Respuestas, cuantasRespondidas, mensajeResultado, peticionEntrega, textoDeRespuesta, textoNota } from "./logica";
 
@@ -106,7 +108,7 @@ export function PantallaTestModulo({ moduloId, videos }: { moduloId: string; vid
 }
 
 /** Las preguntas del test y el botón de entregar, que se activa cuando están todas respondidas. */
-function Preguntas({
+export function Preguntas({
   test,
   respuestas,
   corrigiendo,
@@ -153,6 +155,7 @@ function Preguntas({
         <Button type="submit" variant="accent" disabled={!completas || corrigiendo}>
           {corrigiendo ? "Corrigiendo tu test…" : "Entregar el test"}
         </Button>
+        {corrigiendo && <AvatarMarca mood="thinking" size={40} />}
         <p aria-live="polite" className="text-sm text-muted-foreground">
           {completas ? "Ya puedes entregarlo." : `Has respondido ${hechas} de ${test.preguntas.length}.`}
         </p>
@@ -289,6 +292,7 @@ export function ResultadoDelTest({
   return (
     <div className="flex flex-col gap-4 px-4 py-6">
       <section aria-labelledby="nota" className="flex flex-col gap-2 rounded-lg bg-surface-dark p-4 text-white">
+        <AvatarMarca mood={animoTest({ comprobando: false, superado: resultado.aprobado, fallado: !resultado.aprobado })} size={56} />
         <h2 id="nota" className="flex items-center gap-2 text-lg font-bold">
           <Icono className="size-5 shrink-0" aria-hidden />
           {resultado.aprobado ? "Aprobado" : "Suspendido"}

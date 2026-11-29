@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { BurbujaMensaje, DudasConTutor } from "./chat-tutor";
+import { BurbujaMensaje, ChatTutor, DudasConTutor } from "./chat-tutor";
 
 describe("BurbujaMensaje", () => {
   it("marca con texto, no solo con color, la respuesta fuera del temario", () => {
@@ -69,3 +69,12 @@ describe("formato de las respuestas del tutor", () => {
     expect(html).toMatch(/<ul[^>]*><li><code/);
   });
 });
+
+describe("ChatTutor", () => {
+  it("arriba del chat está el avatar animado del tutor, con su estado en texto", () => {
+    const html = renderToStaticMarkup(<ChatTutor moduloId="m2-css" videos={[]} sugerencias={[]} />);
+    expect(html).toMatch(/role="img"[^>]*aria-label="Tu tutor: Listo para ayudarte"|aria-label="Tu tutor: Listo para ayudarte"[^>]*role="img"/);
+    expect(html.indexOf("Tu tutor")).toBeLessThan(html.indexOf("Conversación con el tutor"));
+  });
+});
+

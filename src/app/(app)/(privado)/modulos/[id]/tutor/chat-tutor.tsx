@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { EstadoCargando, EstadoVacio } from "@/components/estado";
 import { FuenteVideo, TextoConCodigo, type VideoResumen } from "@/components/fuente-video";
 import { TextoMarkdown } from "@/components/texto-markdown";
+import { AvatarTutor } from "@/components/tutor/avatar-tutor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -98,6 +99,7 @@ export function ChatTutor({
 
   return (
     <>
+      <AvatarTutor escribiendo={texto.trim().length > 0} enviando={enviando} mensajes={mensajes} sinPreguntas={restantes === 0} />
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
         <DudasConTutor dudas={dudas} />
         {mensajes.length === 0 && (

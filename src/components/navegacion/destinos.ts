@@ -1,4 +1,6 @@
-import { GraduationCap, House, LogOut, Mail, MessageCircle, Radar, User, type LucideIcon } from "lucide-react";
+import { GraduationCap, House, LogOut, Mail, Radar, User } from "lucide-react";
+import type { ComponentType } from "react";
+import { IconoTutor } from "@/components/tutor/avatar-marca";
 
 /**
  * Destinos de la navegación de la app (docs/estilo.md, apartado 10, «Navegación de la app»).
@@ -8,7 +10,8 @@ import { GraduationCap, House, LogOut, Mail, MessageCircle, Radar, User, type Lu
 export interface Destino {
   id: string;
   etiqueta: string;
-  icono: LucideIcon;
+  /** Un icono de lucide o el avatar del tutor: se pinta con `className` y `aria-hidden`. */
+  icono: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   /** Ruta del destino. Sin `href` es una acción (cerrar sesión). */
   href?: string;
 }
@@ -17,7 +20,7 @@ export interface Destino {
 export const destinosPrincipales = [
   { id: "inicio", etiqueta: "Inicio", icono: House, href: "/" },
   { id: "cursos", etiqueta: "Tus cursos", icono: GraduationCap, href: "/dashboard" },
-  { id: "tutor", etiqueta: "Tutor (IA)", icono: MessageCircle, href: "/tutor" },
+  { id: "tutor", etiqueta: "Tutor (IA)", icono: IconoTutor, href: "/tutor" },
 ] as const satisfies readonly (Destino & { href: string })[];
 
 /**

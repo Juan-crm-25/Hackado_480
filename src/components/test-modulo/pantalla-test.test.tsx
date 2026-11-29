@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EjercicioPublico, ResultadoTestModulo, TestModulo } from "@/lib/types";
-import { PreguntaDelTest, ResultadoDelTest } from "./pantalla-test";
+import { Preguntas, PreguntaDelTest, ResultadoDelTest } from "./pantalla-test";
 
 const pregunta = (id: string, tipo: EjercicioPublico["tipo"], opciones?: string[]): EjercicioPublico => ({
   id,
@@ -72,5 +72,25 @@ describe("ResultadoDelTest", () => {
     expect(html).toContain("https://www.youtube.com/watch?v=abc123&amp;t=60s");
     expect(html).toContain("Modelo de caja · 1:00");
     expect(html).toContain("la revisará tu profesor");
+  });
+
+  it("el tutor acompaña la nota: contento si apruebas, apenado si suspendes", () => {
+    const suspendido = renderToStaticMarkup(<ResultadoDelTest test={test} respuestas={{}} resultado={resultado} videos={videos} />);
+    expect(suspendido).toContain("aa-sorry");
+    const aprobado = renderToStaticMarkup(
+      <ResultadoDelTest test={test} respuestas={{}} resultado={{ ...resultado, nota: 8, aprobado: true }} videos={videos} />,
+    );
+    expect(aprobado).toContain("aa-happy");
+  });
+});
+
+describe("Preguntas", () => {
+  const test: TestModulo = { moduloId: "m2-css", firma: "f", notaAprobado: 7, preguntas: [pregunta("a", "abierta")] };
+
+  it("mientras se corrige, el tutor piensa junto al botón; antes de entregar no aparece", () => {
+    const pinta = (corrigiendo: boolean) =>
+      renderToStaticMarkup(<Preguntas test={test} respuestas={{ a: "x" }} corrigiendo={corrigiendo} onCambiar={nada} onEntregar={nada} />);
+    expect(pinta(true)).toContain("aa-thinking");
+    expect(pinta(false)).not.toContain("aa-");
   });
 });
