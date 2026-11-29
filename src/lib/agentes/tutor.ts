@@ -28,6 +28,8 @@ export interface SalidaTutor {
   mensaje: Mensaje;
   fueraDeTemario: boolean;
   simulado: boolean;
+  /** No hay respuesta útil (sin transcripciones o el modelo no respondió): no gasta una pregunta del alumno. */
+  sinRespuesta?: boolean;
 }
 
 /** Dependencias inyectables para los tests. */
@@ -56,6 +58,7 @@ export async function preguntarAlTutor(
       },
       fueraDeTemario: false,
       simulado: false,
+      sinRespuesta: true,
     };
   }
 
@@ -95,13 +98,18 @@ export async function preguntarAlTutor(
   }
 
   const { respuesta, fueraDeTemario, fuentes } = interpretarRespuesta(r.texto, modulo);
-  return { mensaje: { rol: "tutor", texto: respuesta, fuentes }, fueraDeTemario, simulado: false };
+  const salida: SalidaTutor = { mensaje: { rol: "tutor", texto: respuesta, fuentes }, fueraDeTemario, simulado: false };
+  if (respuesta === RESPUESTA_VACIA) salida.sinRespuesta = true;
+  return salida;
 }
+
+/** Lo que se enseña cuando el modelo no devuelve ninguna respuesta. */
+export const RESPUESTA_VACIA = "No he podido generar una respuesta. Prueba a reformular la pregunta.";
 
 /**
  * Valida lo que devuelve el modelo: nunca se confía en él a ciegas.
  * - Acepta JSON con o sin bloque ```json alrededor.
- * - Si no es JSON, usa el texto tal cual (sin fuentes).
+ * - Si no es JSON, usa el texto tal cual (sin fuentes); si es JSON roto o el modelo entró en bucle, nunca enseña la basura.
  * - Descarta fuentes de vídeos que no son del módulo y ajusta los segundos a la duración.
  */
 export function interpretarRespuesta(
@@ -110,18 +118,35 @@ export function interpretarRespuesta(
 ): { respuesta: string; fueraDeTemario: boolean; fuentes: ReferenciaVideo[] } {
   const datos = leerJsonTolerante(quitarBloqueCodigo(texto));
 
-  const sinCampos = typeof datos.respuesta === "string" ? limpiarTexto(datos.respuesta) : "";
+  const bruto = typeof datos.respuesta === "string" ? datos.respuesta : "";
+  // gemma a veces escribe la marca DENTRO del texto («fuera_de_temario: true, …») y la explicación en otro campo.
+  const marcaEnTexto = MARCA_FUERA.test(bruto);
+  const limpio = limpiarTexto(bruto) || limpiarTexto(otroTexto(datos));
+  // Lo que viene de una salida en bucle no se enseña nunca al alumno.
+  const sinCampos = pareceDegenerado(limpio) ? "" : limpio;
+  const fueraDeTemario = datos.fuera_de_temario === true || marcaEnTexto;
   const respuesta = sinCampos
     ? sinCampos.charAt(0).toUpperCase() + sinCampos.slice(1)
-    : "No he podido generar una respuesta. Prueba a reformular la pregunta.";
-  const fueraDeTemario = datos.fuera_de_temario === true;
+    : fueraDeTemario
+      ? `Eso no se trata en este módulo («${modulo.titulo}»). Prueba a preguntarlo en el módulo que lo explique.`
+      : RESPUESTA_VACIA;
 
   const fuentes = fueraDeTemario ? [] : validarFuentes(datos.fuentes, modulo, MAX_FUENTES);
 
   return { respuesta, fueraDeTemario, fuentes };
 }
 
-type DatosModelo = { respuesta?: unknown; fuera_de_temario?: unknown; fuentes?: unknown };
+type DatosModelo = { respuesta?: unknown; fuera_de_temario?: unknown; fuentes?: unknown; [campo: string]: unknown };
+
+const MARCA_FUERA = /^\s*"?fuera_de_temario"?\s*:\s*true/i;
+
+/** El primer texto no vacío de un campo que no es de los esperados (p. ej. "explicacion"), o "". */
+function otroTexto(datos: DatosModelo): string {
+  for (const [campo, valor] of Object.entries(datos)) {
+    if (!["respuesta", "fuera_de_temario", "fuentes"].includes(campo) && typeof valor === "string" && valor.trim()) return valor;
+  }
+  return "";
+}
 
 /**
  * El modelo a veces devuelve JSON mal formado. Se intenta, por orden:
@@ -137,12 +162,23 @@ function leerJsonTolerante(texto: string): DatosModelo {
       // siguiente intento
     }
   }
+  // La marca puede venir como campo o dentro del texto, con las comillas escapadas o no.
+  const fuera = /fuera_de_temario\\?"?\s*:\s*(true|false)/i.exec(texto)?.[1] === "true";
   const respuesta = /"respuesta"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(texto)?.[1];
-  const fuera = /"fuera_de_temario"\s*:\s*(true|false)/.exec(texto)?.[1];
   if (respuesta !== undefined) {
-    return { respuesta: JSON.parse(`"${respuesta}"`), fuera_de_temario: fuera === "true" };
+    return { respuesta: JSON.parse(`"${respuesta}"`), fuera_de_temario: fuera };
   }
-  return { respuesta: texto, fuera_de_temario: fuera === "true" };
+  // JSON roto sin cierre (p. ej. todo con \" y luego basura en bucle): solo se rescata una explicación entre comillas.
+  if (texto.trimStart().startsWith("{")) {
+    const explicacion = /explicaci[oó]n\\?"\s*:\s*\\?"((?:(?!\\?")[^])+)/i.exec(texto)?.[1];
+    return { respuesta: explicacion ?? "", fuera_de_temario: fuera };
+  }
+  return { respuesta: texto, fuera_de_temario: fuera };
+}
+
+/** Señales de que el modelo ha entrado en bucle: etiquetas HTML sueltas o un trozo repetido muchas veces seguidas. */
+function pareceDegenerado(texto: string): boolean {
+  return /<\/?(?:html|body|div)\b/i.test(texto) || /([^]{4,40}?)\1{9,}/.test(texto);
 }
 
 /**
@@ -156,7 +192,7 @@ function limpiarTexto(texto: string): string {
     .replace(/"\s*\.?\s*\}?\s*$/u, (m) => (m.includes(".") ? "." : ""))
     .replace(/«([^»"\n]*)"/gu, "«$1»") // «Maquetación responsive" → «Maquetación responsive»
     .replace(/«([^»\n]*?)(\.?)$/u, "«$1»$2") // «Maquetación responsive. → «Maquetación responsive».
-    // Las marcas del temario ([v04 @95] o (v04 @95)) son para el modelo: al alumno le llegan como enlaces al minuto.
-    .replace(/\s*[[(]v\d+\s*@\s*\d+[\])]/g, "")
+    // Las marcas del temario ([v04 @95], (v04 @95) o [v04 @95, v04 @120]) son para el modelo: al alumno le llegan como enlaces al minuto.
+    .replace(/\s*[[(]\s*v\d+\s*@\s*\d+(?:\s*[,;]\s*v\d+\s*@\s*\d+)*\s*[\])]/g, "")
     .trim();
 }

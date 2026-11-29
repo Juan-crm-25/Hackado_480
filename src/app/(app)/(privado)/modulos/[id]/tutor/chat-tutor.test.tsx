@@ -21,21 +21,21 @@ describe("tutor humano (H9) en el chat", () => {
 
   it("debajo de una respuesta del tutor IA ofrece pasar la duda a un tutor humano", () => {
     const html = renderToStaticMarkup(<BurbujaMensaje mensaje={respuesta} videos={[]} onPasarATutor={() => {}} />);
-    expect(html).toContain("¿No te sirve? Pregunta a tu tutor");
+    expect(html).toContain("¿No te sirve? Pregunta a tu profesor");
   });
 
   it("no lo ofrece en los errores ni si la pregunta no se guardó", () => {
     expect(renderToStaticMarkup(<BurbujaMensaje mensaje={{ rol: "tutor", texto: "Hola" }} videos={[]} onPasarATutor={() => {}} />)).not.toContain(
-      "Pregunta a tu tutor",
+      "Pregunta a tu profesor",
     );
     expect(
       renderToStaticMarkup(<BurbujaMensaje mensaje={{ ...respuesta, error: true }} videos={[]} onPasarATutor={() => {}} />),
-    ).not.toContain("Pregunta a tu tutor");
+    ).not.toContain("Pregunta a tu profesor");
   });
 
   it("una vez enviada, lo confirma en vez del botón", () => {
     const html = renderToStaticMarkup(<BurbujaMensaje mensaje={{ ...respuesta, pasada: "enviada" }} videos={[]} onPasarATutor={() => {}} />);
-    expect(html).toContain("Enviada a tu tutor");
+    expect(html).toContain("Enviada a tu profesor");
     expect(html).not.toContain("¿No te sirve?");
   });
 
@@ -48,8 +48,8 @@ describe("tutor humano (H9) en el chat", () => {
         ]}
       />,
     );
-    expect(html).toContain("Tus preguntas a tu tutor");
-    expect(html).toContain("Respondido por tu tutor");
+    expect(html).toContain("Tus preguntas a tu profesor");
+    expect(html).toContain("Respondido por tu profesor");
     expect(html).toContain("Sí, siempre.");
     expect(html).toContain("Pendiente");
   });
@@ -75,6 +75,11 @@ describe("ChatTutor", () => {
     const html = renderToStaticMarkup(<ChatTutor moduloId="m2-css" videos={[]} sugerencias={[]} />);
     expect(html).toMatch(/role="img"[^>]*aria-label="Tu tutor: Listo para ayudarte"|aria-label="Tu tutor: Listo para ayudarte"[^>]*role="img"/);
     expect(html.indexOf("Tu tutor")).toBeLessThan(html.indexOf("Conversación con el tutor"));
+  });
+
+  it("el botón Enviar va en la misma fila que la caja de texto: el contador de preguntas no lo descoloca", () => {
+    const html = renderToStaticMarkup(<ChatTutor moduloId="m2-css" videos={[]} sugerencias={[]} />);
+    expect(html).toMatch(/<\/textarea><button[^>]*type="submit"/);
   });
 });
 

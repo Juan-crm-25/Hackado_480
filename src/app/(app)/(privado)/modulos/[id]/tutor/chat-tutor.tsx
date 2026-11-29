@@ -136,13 +136,13 @@ export function ChatTutor({
       </div>
 
       <form
-        className="flex items-end gap-2 border-t bg-background px-4 pt-3 pb-3 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="flex flex-col gap-1 border-t bg-background px-4 pt-3 pb-3 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(e) => {
           e.preventDefault();
           enviar(texto);
         }}
       >
-        <div className="flex flex-1 flex-col gap-1">
+        <div className="flex items-end gap-2">
           <Textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -155,14 +155,14 @@ export function ChatTutor({
             placeholder="Escribe tu duda…"
             rows={1}
             maxLength={1000}
-            className="max-h-32 min-h-11 resize-none"
+            className="max-h-32 min-h-11 flex-1 resize-none"
             aria-label="Tu pregunta"
           />
-          {restantes !== null && <p className="text-xs text-muted-foreground">{restantes === 1 ? "Te queda" : "Te quedan"} {contar(restantes, "pregunta", "preguntas")} hoy</p>}
+          <Button type="submit" variant="accent" disabled={enviando || !texto.trim()}>
+            Enviar
+          </Button>
         </div>
-        <Button type="submit" variant="accent" disabled={enviando || !texto.trim()}>
-          Enviar
-        </Button>
+        {restantes !== null && <p className="text-xs text-muted-foreground">{restantes === 1 ? "Te queda" : "Te quedan"} {contar(restantes, "pregunta", "preguntas")} hoy</p>}
       </form>
     </>
   );
@@ -218,7 +218,7 @@ function PasarATutor({ estado, onPasar }: { estado: Burbuja["pasada"]; onPasar: 
     return (
       <p className="flex items-center gap-1 text-xs font-semibold">
         <UserRound className="size-3.5 shrink-0" aria-hidden />
-        Enviada a tu tutor. Verás su respuesta arriba, en «Tus preguntas a tu tutor».
+        Enviada a tu profesor. Verás su respuesta arriba, en «Tus preguntas a tu profesor».
       </p>
     );
   }
@@ -226,7 +226,7 @@ function PasarATutor({ estado, onPasar }: { estado: Burbuja["pasada"]; onPasar: 
     <div className="flex flex-col items-start gap-1 whitespace-normal">
       <Button variant="outline" className="h-auto min-h-11 bg-background py-2 text-left" disabled={estado === "enviando"} onClick={onPasar}>
         <UserRound aria-hidden />
-        {estado === "enviando" ? "Enviando a tu tutor…" : "¿No te sirve? Pregunta a tu tutor"}
+        {estado === "enviando" ? "Enviando a tu profesor…" : "¿No te sirve? Pregunta a tu profesor"}
       </Button>
       {typeof estado === "object" && <p role="alert" className="text-xs text-destructive">{estado.error}</p>}
     </div>
@@ -240,7 +240,7 @@ export function DudasConTutor({ dudas }: { dudas: DudaHumana[] }) {
     <section aria-labelledby="dudas-con-tutor" className="flex flex-col gap-2 rounded-lg border p-4">
       <h2 id="dudas-con-tutor" className="flex items-center gap-2 text-base font-bold">
         <UserRound className="size-4 shrink-0" aria-hidden />
-        Tus preguntas a tu tutor
+        Tus preguntas a tu profesor
       </h2>
       <ul className="flex flex-col gap-3">
         {dudas.map((d) => (
@@ -249,7 +249,7 @@ export function DudasConTutor({ dudas }: { dudas: DudaHumana[] }) {
             {d.estado === "respondida" ? (
               <Badge>
                 <UserCheck aria-hidden />
-                Respondido por tu tutor
+                Respondido por tu profesor
               </Badge>
             ) : (
               <Badge variant="secondary">

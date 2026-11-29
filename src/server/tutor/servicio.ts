@@ -1,6 +1,6 @@
 import "server-only";
 import { ErrorIA } from "@/lib/ai/cliente";
-import { consumirConsulta } from "@/lib/ai/limite";
+import { consumirConsulta, devolverConsulta } from "@/lib/ai/limite";
 import { filtrarTexto } from "@/lib/ai/privacidad";
 import { preguntarAlTutor } from "@/lib/agentes/tutor";
 import { getCurso, getModulo } from "@/lib/catalogo";
@@ -54,7 +54,8 @@ export interface DependenciasTutor {
 
 /**
  * POST /api/tutor (#1): el usuario de la SESIÓN pregunta al tutor de un módulo del curso de la demo.
- * Necesita acceso al curso (matrícula, profesor del curso o admin). Cuenta para su límite diario.
+ * Necesita acceso al curso (matrícula, profesor del curso o admin). Cuenta para su límite diario, salvo las respuestas
+ * que no aportan nada (fuera del temario, sin respuesta o la IA falló): esa pregunta se le devuelve.
  * Guarda la conversación para el Radar (#5); si el guardado falla, el alumno recibe igualmente su respuesta.
  */
 export async function consultarTutor(
@@ -82,13 +83,24 @@ export async function consultarTutor(
   } catch (e) {
     // Nunca se registra el contenido de la pregunta.
     console.error(`[tutor] ${e instanceof ErrorIA ? e.message : "error inesperado"}`);
+    await devolverConsulta(usuario.id, db).catch(() => console.error("[tutor] no se pudo devolver la consulta"));
     throw errorIa("El tutor no está disponible ahora mismo. Inténtalo de nuevo en unos segundos.");
+  }
+
+  let restantes = limite.restantes;
+  if (salida.fueraDeTemario || salida.sinRespuesta) {
+    try {
+      await devolverConsulta(usuario.id, db);
+      restantes += 1;
+    } catch {
+      console.error("[tutor] no se pudo devolver la consulta");
+    }
   }
 
   const respuesta: RespuestaTutor = {
     mensaje: salida.mensaje,
     fueraDeTemario: salida.fueraDeTemario,
-    consultasRestantes: limite.restantes,
+    consultasRestantes: restantes,
   };
   if (salida.simulado) return respuesta;
 

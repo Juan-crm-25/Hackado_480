@@ -89,4 +89,31 @@ describe.skipIf(!hayBd)("consultarTutor: el tutor con la sesión del usuario (co
     expect(r.preguntaId).toBeUndefined();
     expect(await bd.db.select().from(mensaje)).toEqual([]);
   });
+
+  it("las respuestas que no aportan nada no gastan pregunta: fuera del temario o sin respuesta", async () => {
+    const carmen = await sesion("carmen@demo.test");
+    for (const salida of [
+      { mensaje: respuesta, fueraDeTemario: true, simulado: false },
+      { mensaje: respuesta, fueraDeTemario: false, simulado: false, sinRespuesta: true },
+    ]) {
+      const r = await consultarTutor(carmen, pedir, bd.db, { preguntar: vi.fn().mockResolvedValue(salida) });
+      expect(r.consultasRestantes).toBe(30);
+    }
+    const [uso] = await bd.db.select({ total: usoIa.total }).from(usoIa);
+    expect(uso.total).toBe(0);
+  });
+
+  it("si la IA falla, tampoco gasta la pregunta", async () => {
+    const carmen = await sesion("carmen@demo.test");
+    await expect(
+      consultarTutor(carmen, pedir, bd.db, { preguntar: vi.fn().mockRejectedValue(new ErrorIA("caído", 503)) }),
+    ).rejects.toMatchObject({ codigo: "ERROR_IA" });
+    const [uso] = await bd.db.select({ total: usoIa.total }).from(usoIa);
+    expect(uso.total).toBe(0);
+  });
+
+  it("una respuesta útil sí gasta la pregunta", async () => {
+    const r = await consultarTutor(await sesion("carmen@demo.test"), pedir, bd.db, { preguntar: preguntar() });
+    expect(r.consultasRestantes).toBe(29);
+  });
 });

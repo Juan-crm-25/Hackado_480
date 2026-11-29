@@ -64,6 +64,48 @@ describe("interpretarRespuesta", () => {
     expect(r.fuentes).toEqual([]);
   });
 
+  it("salida real de gemma: la marca dentro del texto y la explicación en otro campo → fuera del temario, con su texto", () => {
+    const crudo =
+      '{"respuesta": "fuera_de_temario: true, " , "explicacion": "Lo siento, pero ese tema no se trata en este módulo de CSS.", "fuentes": []}';
+    const r = interpretarRespuesta(crudo, modulo);
+    expect(r.fueraDeTemario).toBe(true);
+    expect(r.respuesta).toBe("Lo siento, pero ese tema no se trata en este módulo de CSS.");
+  });
+
+  it("si el texto empieza por la marca «fuera_de_temario: true», cuenta como fuera del temario aunque falte el campo", () => {
+    const r = interpretarRespuesta('{"respuesta":"fuera_de_temario: true, lo siento, no está aquí."}', modulo);
+    expect(r.fueraDeTemario).toBe(true);
+    expect(r.respuesta).toBe("Lo siento, no está aquí.");
+  });
+
+  it("salida real rota y en bucle (comillas escapadas y «</body></html>» repetido): fuera del temario, sin basura", () => {
+    const crudo =
+      '{"respuesta": "fuera_de_temario: true, \\"explicacion\\": \\"Lo siento, pero ese tema no se trata en este módulo de CSS. Puedes encontrar información en el módulo de JavaScript.\\"} (Nota: El formato solicitado requiere que la respuesta sea el objeto JSON directamente).  thankyou. ' +
+      " </body></html>".repeat(60);
+    const r = interpretarRespuesta(crudo, modulo);
+    expect(r.fueraDeTemario).toBe(true);
+    expect(r.respuesta).toBe(
+      "Lo siento, pero ese tema no se trata en este módulo de CSS. Puedes encontrar información en el módulo de JavaScript.",
+    );
+  });
+
+  it("una salida rota que no se puede leer no se enseña al alumno: cuenta como sin respuesta", () => {
+    const r = interpretarRespuesta('{"respuesta": "El selector \\"gana\\" ' + "</div>".repeat(40), modulo);
+    expect(r.respuesta).toMatch(/No he podido generar una respuesta/);
+  });
+
+  it("si está fuera del temario pero no se puede sacar la explicación, da un aviso propio", () => {
+    const r = interpretarRespuesta('{"respuesta": "fuera_de_temario: true, ' + "</body></html>".repeat(40), modulo);
+    expect(r.fueraDeTemario).toBe(true);
+    expect(r.respuesta).toContain("no se trata en este módulo");
+    expect(r.respuesta).not.toContain("</");
+  });
+
+  it("quita también las marcas de varios vídeos juntas ([v04 @206, v04 @283])", () => {
+    const r = interpretarRespuesta('{"respuesta":"Gana el id [v04 @206, v04 @283].","fuera_de_temario":false}', modulo);
+    expect(r.respuesta).toBe("Gana el id.");
+  });
+
   it("quita el nombre del campo si el modelo lo copia en el texto", () => {
     const r = interpretarRespuesta('{"respuesta":"fuera_de_temario: true, lo siento, no está aquí.","fuera_de_temario":true}', modulo);
     expect(r.respuesta).toBe("Lo siento, no está aquí.");
@@ -136,6 +178,21 @@ describe("preguntarAlTutor", () => {
     const salida = await preguntarAlTutor({ curso, modulo, pregunta: "hola", nombresOcultos: [] }, { completar, temario: () => "" });
     expect(completar).not.toHaveBeenCalled();
     expect(salida.mensaje.texto).toMatch(/Todavía no tengo el contenido/);
+    expect(salida.sinRespuesta).toBe(true);
+  });
+
+  it("si el modelo no da respuesta, lo marca (no aporta nada y no debe gastar una pregunta)", async () => {
+    const vacia = await preguntarAlTutor(
+      { curso, modulo, pregunta: "hola", nombresOcultos: [] },
+      { completar: async () => ({ texto: "{}", simulado: false }), temario: () => "[v04 @0] x" },
+    );
+    expect(vacia.mensaje.texto).toMatch(/No he podido generar una respuesta/);
+    expect(vacia.sinRespuesta).toBe(true);
+    const buena = await preguntarAlTutor(
+      { curso, modulo, pregunta: "hola", nombresOcultos: [] },
+      { completar: async () => ({ texto: '{"respuesta":"Gana el id"}', simulado: false }), temario: () => "[v04 @0] x" },
+    );
+    expect(buena.sinRespuesta).toBeFalsy();
   });
 
   it("en modo simulado responde sin inventar fuentes", async () => {

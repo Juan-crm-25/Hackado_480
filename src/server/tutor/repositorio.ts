@@ -99,6 +99,14 @@ export async function leerUsoIaHoy(usuarioId: string, db: Db = getDb()): Promise
   return fila?.total ?? 0;
 }
 
+/** Devuelve una consulta de hoy (día UTC) al usuario: la respuesta no le aportó nada. Nunca baja de 0. */
+export async function restarUsoIa(usuarioId: string, db: Db = getDb()): Promise<void> {
+  await db
+    .update(usoIa)
+    .set({ total: sql`greatest(${usoIa.total} - 1, 0)` })
+    .where(and(eq(usoIa.usuarioId, usuarioId), eq(usoIa.dia, sql`(now() at time zone 'utc')::date`)));
+}
+
 /**
  * Suma `cantidad` consultas de hoy de golpe, SIN tope: lo usan los tests de módulo (#3), que comprueban el límite
  * al empezar y descuentan sus correcciones con IA al entregar.

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CabeceraPantalla } from "@/components/cabecera-pantalla";
 import { getModulo, getModulos } from "@/lib/catalogo";
+import { enlaceCursoDelAlumno } from "@/lib/enlaces";
+import { CURSO_DEMO_SLUG } from "@/lib/usuario-demo";
 import { ChatTutor } from "./chat-tutor";
 
 export function generateStaticParams() {
@@ -29,7 +31,12 @@ async function ContenidoTutor({ params }: { params: PageProps<"/modulos/[id]/tut
 
   return (
     <>
-      <CabeceraPantalla seccion="Tutor del módulo" titulo={modulo.titulo} />
+      <CabeceraPantalla
+        seccion="Tutor del módulo"
+        titulo={modulo.titulo}
+        volver={{ href: `/tutor?curso=${CURSO_DEMO_SLUG}`, texto: "Atrás", etiqueta: "Volver al tutor para elegir otro módulo" }}
+        irA={{ href: enlaceCursoDelAlumno(CURSO_DEMO_SLUG), texto: "Ir al curso" }}
+      />
       <ChatTutor
         moduloId={modulo.id}
         videos={modulo.videos.map((v) => ({ id: v.id, titulo: v.titulo, youtubeId: v.youtubeId }))}

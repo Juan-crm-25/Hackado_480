@@ -4,7 +4,7 @@
  * las 2:00 en Madrid): mismo criterio en local, en Vercel y en Neon, sin depender de la zona horaria del servidor.
  */
 import type { Db } from "@/lib/db/client";
-import { leerUsoIaHoy, sumarUsoIa, sumarUsoIaSinTope } from "@/server/tutor/repositorio";
+import { leerUsoIaHoy, restarUsoIa, sumarUsoIa, sumarUsoIaSinTope } from "@/server/tutor/repositorio";
 import { getConfigIA } from "./config";
 
 export interface EstadoLimite {
@@ -18,6 +18,14 @@ export async function consumirConsulta(usuarioId: string, db?: Db): Promise<Esta
   const total = await sumarUsoIa(usuarioId, limiteDiario, db);
   if (total === null) return { permitido: false, restantes: 0 };
   return { permitido: true, restantes: limiteDiario - total };
+}
+
+/**
+ * Devuelve la consulta que se contó al preguntar, cuando la respuesta no aporta nada (fuera del temario, sin respuesta
+ * o la IA falló). Se cuenta ANTES de llamar a la IA para que el tope sea atómico, y se devuelve después.
+ */
+export async function devolverConsulta(usuarioId: string, db?: Db): Promise<void> {
+  await restarUsoIa(usuarioId, db);
 }
 
 /** Consultas que le quedan hoy al usuario, sin gastar ninguna (p. ej. antes de abrir un test con preguntas abiertas). */

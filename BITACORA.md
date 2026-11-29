@@ -418,3 +418,31 @@ Para desarrollar el tutor se escribieron **transcripciones de prueba del módulo
 
 - **Neon**: la tabla `documento` solo se llena con el seed. Hasta ejecutar `db:seed` allí, el tutor de la web publicada dice que no tiene el contenido de los vídeos. El seed va **antes** de generar ejercicios y material.
 - Para la demo, el panel solo enseña resumen, tarjetas y diagrama si en Neon el material está generado y aprobado.
+
+## Trabajo de Héctor — Domingo 29/11/2026: avatar del tutor y mejoras del tutor (IA)
+
+### Qué hicimos
+
+| Tema | Qué hace |
+|---|---|
+| Avatar animado del tutor | Con `@jamesalmeida/agent-avatars` (MIT, sin dependencias, versión fijada a 0.6.0), en los colores de la marca. En el chat escucha mientras el alumno escribe, piensa mientras espera, asiente y se alegra al responder, se confunde fuera del temario, pide perdón si falla y se duerme tras un minuto sin uso. Su estado también va en texto |
+| El avatar en más sitios | Sustituye al icono de mensaje de «Tutor (IA)» en la barra lateral y en la inferior. En el test de cada vídeo y en el test del módulo piensa mientras se corrige, se alegra si apruebas y se apena si suspendes |
+| Nueva pantalla «Tutor (IA)» | Los cursos del alumno por su banner (de la BBDD). Solo se puede pulsar Desarrollo web, el único con tutor en la demo; los demás se ven con su color normal y se apagan a gris al elegirlo. El avatar saluda con una frase al azar (sin IA) y aparecen los módulos, que llevan al chat |
+| Cabecera del chat | «Atrás» vuelve a «Tutor (IA)» con el curso ya elegido e «Ir al curso» lleva a su curso |
+| Chat | El botón Enviar ya no se descoloca con el contador de preguntas. «Pregunta a tu tutor» pasa a «Pregunta a tu profesor» |
+| Preguntas que no gastan | Las respuestas fuera del temario, las vacías y los fallos de la IA no restan del límite diario: se cuenta al preguntar y se devuelve |
+| Respuestas rotas de la IA | gemma metía `fuera_de_temario: true` dentro del texto y la explicación en otro campo, o entraba en bucle (`</body></html>` repetido). Se cambia el orden del JSON en las instrucciones (`agents/tutor.md`) y el código lo tolera: nunca enseña la basura al alumno |
+
+### Decisiones tomadas
+
+| Decisión | Por qué |
+|---|---|
+| agent-avatars en vez de los avatares de Vercel | Revisamos los dos: agent-avatars no tiene dependencias ni scripts de instalación y se adapta a nuestros colores |
+| El tutor sigue siendo por módulo, no por curso | Todo el temario del curso en cada pregunta gastaría muchos más tokens, y cambiar las conversaciones a curso es una migración |
+| Los demás cursos se ven pero no se pueden pulsar, sin mensaje | La demo es solo con Desarrollo web: así no se induce a error |
+| Las respuestas que no aportan no gastan pregunta | Es más justo para el alumno. Contrapartida: esas preguntas también gastan tokens, y alguien podría abusar con preguntas fuera del temario |
+
+### Pendiente
+
+- El tutor de los demás cursos (servicio y chat leen el curso de la demo).
+- Para ver los tests con avatar en local hay que generar los ejercicios (`npm run generar:ejercicios`) y aprobarlos.
