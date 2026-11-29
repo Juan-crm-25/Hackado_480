@@ -28,4 +28,18 @@ describe("CabeceraPantalla", () => {
     expect(html.match(/<button/g)).toHaveLength(3);
     expect(html).not.toContain("<a href=\"https");
   });
+
+  it("se puede cambiar el enlace de volver y añadir uno a la derecha (chat del tutor: Atrás e Ir al curso)", () => {
+    const html = renderToStaticMarkup(
+      <CabeceraPantalla
+        seccion="Tutor del módulo"
+        titulo="CSS"
+        volver={{ href: "/tutor?curso=desarrollo-web", texto: "Atrás", etiqueta: "Volver a elegir módulo" }}
+        irA={{ href: "/dashboard/desarrollo-web", texto: "Ir al curso" }}
+      />,
+    );
+    expect(html).toMatch(/<a[^>]*href="\/tutor\?curso=desarrollo-web"[^>]*>.*Atrás<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/dashboard\/desarrollo-web"[^>]*>Ir al curso<svg.*?<\/a>/);
+    expect(html).not.toContain(">Curso<");
+  });
 });

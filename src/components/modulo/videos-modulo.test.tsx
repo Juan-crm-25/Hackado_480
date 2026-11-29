@@ -133,6 +133,11 @@ describe("TestVideo", () => {
     expect(html).toContain("Test superado");
     expect(html).toMatch(/<svg[^>]*aria-hidden/);
   });
+
+  it("superado, el tutor se alegra junto al mensaje; antes de comprobar no aparece", () => {
+    expect(renderToStaticMarkup(<TestVideo {...base} preguntas={preguntas} superado />)).toContain("aa-happy");
+    expect(renderToStaticMarkup(<TestVideo {...base} preguntas={preguntas} />)).not.toContain("aa-");
+  });
 });
 
 describe("CorreccionTestVideo", () => {

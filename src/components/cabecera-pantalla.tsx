@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { enlaceCursoDelAlumno } from "@/lib/enlaces";
 import { CURSO_DEMO_SLUG } from "@/lib/usuario-demo";
@@ -34,27 +34,42 @@ export function CabeceraPantalla({
   seccion,
   titulo,
   compartir = false,
+  volver,
+  irA,
 }: {
   seccion: string;
   titulo: string;
+  /** Enlace de la izquierda; por defecto, «Curso» al curso de la demo. */
+  volver?: { href: string; texto: string; etiqueta?: string };
+  /** Enlace a la derecha (en lugar de las redes), p. ej. «Ir al curso» en el chat del tutor. */
+  irA?: { href: string; texto: string };
   /** Botones de LinkedIn, X y WhatsApp. SOLO DECORACIÓN en la demo: `type="button"` sin acción. */
   compartir?: boolean;
 }) {
   return (
     <header className="grid grid-cols-2 items-center gap-x-1 gap-y-1 border-b px-2 py-2 md:grid-cols-[1fr_minmax(0,auto)_1fr]">
       <Link
-        href={enlaceCursoDelAlumno(CURSO_DEMO_SLUG)}
-        aria-label="Volver al curso"
+        href={volver?.href ?? enlaceCursoDelAlumno(CURSO_DEMO_SLUG)}
+        aria-label={volver?.etiqueta ?? "Volver al curso"}
         className="inline-flex min-h-11 shrink-0 items-center gap-1 justify-self-start rounded-sm px-2 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-in-out hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        Curso
+        {volver?.texto ?? "Curso"}
       </Link>
       <div className="col-span-2 row-start-2 min-w-0 px-2 text-center md:col-span-1 md:col-start-2 md:row-start-1">
         <p className="text-xs font-semibold text-muted-foreground">{seccion}</p>
         <h1 className="truncate text-xl leading-tight font-bold">{titulo}</h1>
       </div>
-      {compartir && (
+      {irA && (
+        <Link
+          href={irA.href}
+          className="col-start-2 row-start-1 inline-flex min-h-11 items-center gap-1 justify-self-end rounded-sm px-2 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-in-out hover:text-foreground md:col-start-3"
+        >
+          {irA.texto}
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      )}
+      {compartir && !irA && (
         <div className="col-start-2 row-start-1 flex justify-self-end md:col-start-3">
           {REDES.map(({ nombre, path }) => (
             <Button
