@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ObtenerCertificado } from "@/components/certificados/obtener-certificado";
+import { ExamenFinal } from "@/components/certificados/examen-final";
 import { AyudaBd } from "@/components/cursos/ayuda-bd";
 import { EsqueletoCursoAlumno } from "@/components/cursos/esqueletos";
 import { TarjetaModulo } from "@/components/cursos/tarjeta-modulo";
@@ -91,8 +91,8 @@ async function ContenidoCurso({ params }: { params: PageProps<"/dashboard/[slug]
         <p className="max-w-prose text-sm text-muted-foreground">{curso.descripcion}</p>
       </header>
 
-      {/* Con todos los módulos completados: el certificado firmado (o el botón para obtenerlo). */}
-      {certificado.completado && <ObtenerCertificado curso={curso.id} certificadoId={certificado.certificado?.id ?? null} />}
+      {/* Con todos los módulos completados: el examen final o, si ya lo ha aprobado, su certificado firmado. */}
+      {certificado.completado && <ExamenFinal curso={curso.id} certificadoId={certificado.certificado?.id ?? null} />}
 
       {!avance.orden && (
         <section

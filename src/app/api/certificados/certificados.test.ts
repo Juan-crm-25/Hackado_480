@@ -1,15 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COOKIE_SESION } from "@/server/auth/cookie";
 import { usuarioDeToken } from "@/server/auth/servicio";
-import { noEncontrado, prohibido } from "@/server/compartido/errores";
-import { emitirCertificado, listarMisCertificados, verificarCertificado } from "@/server/certificados/servicio";
-import { GET as listar, POST as emitir } from "./route";
+import { noEncontrado } from "@/server/compartido/errores";
+import { listarMisCertificados, verificarCertificado } from "@/server/certificados/servicio";
+import { GET as listar } from "./route";
 import { GET as verificar } from "./[id]/route";
 import { GET as clavePublica } from "./clave-publica/route";
 
 vi.mock("@/server/auth/servicio", () => ({ usuarioDeToken: vi.fn() }));
 vi.mock("@/server/certificados/servicio", () => ({
-  emitirCertificado: vi.fn(),
   listarMisCertificados: vi.fn(),
   verificarCertificado: vi.fn(),
 }));
@@ -36,20 +35,8 @@ describe("/api/certificados", () => {
     expect((await listar(new Request(URL_BASE, { headers: cabeceras(false) }), sinParams)).status).toBe(401);
   });
 
-  it("POST emite el certificado del curso para el usuario de la SESIÓN", async () => {
-    vi.mocked(emitirCertificado).mockResolvedValue({ id: "c1" } as never);
-    const res = await emitir(new Request(URL_BASE, { method: "POST", headers: cabeceras(), body: JSON.stringify({ curso: "desarrollo-web" }) }), sinParams);
-    expect(res.status).toBe(200);
-    expect(emitirCertificado).toHaveBeenCalledWith(carmen, "desarrollo-web");
-  });
-
-  it("POST sin curso: 400; sin completar el curso: 403; sin sesión: 401", async () => {
-    const post = (cuerpo: unknown, conSesion = true) =>
-      emitir(new Request(URL_BASE, { method: "POST", headers: cabeceras(conSesion), body: JSON.stringify(cuerpo) }), sinParams);
-    expect((await post({})).status).toBe(400);
-    expect((await post({ curso: "desarrollo-web" }, false)).status).toBe(401);
-    vi.mocked(emitirCertificado).mockRejectedValue(prohibido("Todavía no has completado todos los módulos del curso"));
-    expect((await post({ curso: "desarrollo-web" })).status).toBe(403);
+  it("no hay POST: el certificado solo lo emite el examen final al aprobarlo", async () => {
+    expect(await import("./route")).not.toHaveProperty("POST");
   });
 });
 

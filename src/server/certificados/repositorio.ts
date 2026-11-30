@@ -1,7 +1,7 @@
 import "server-only";
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { certificado, modulo, progreso, type Certificado, type NuevoCertificado } from "@/lib/db/schema";
+import { certificado, evaluacion, intentoEvaluacion, modulo, progreso, type Certificado, type NuevoCertificado } from "@/lib/db/schema";
 import { ESTADOS_COMPLETADOS } from "@/lib/progreso";
 
 /** ¿Ha completado el usuario TODOS los módulos del curso? Un curso sin módulos no se completa nunca. */
@@ -14,6 +14,25 @@ export async function haCompletadoElCurso(usuarioId: string, cursoId: string, db
     .innerJoin(modulo, eq(modulo.id, progreso.moduloId))
     .where(and(eq(progreso.usuarioId, usuarioId), eq(modulo.cursoId, cursoId), inArray(progreso.estado, [...ESTADOS_COMPLETADOS])));
   return hechos >= total;
+}
+
+/** ¿Tiene el usuario algún intento APROBADO del examen final del curso (evaluación «examen» sin módulo)? */
+export async function haAprobadoElExamen(usuarioId: string, cursoId: string, db: Db): Promise<boolean> {
+  const [fila] = await db
+    .select({ id: intentoEvaluacion.id })
+    .from(intentoEvaluacion)
+    .innerJoin(evaluacion, eq(evaluacion.id, intentoEvaluacion.evaluacionId))
+    .where(
+      and(
+        eq(intentoEvaluacion.usuarioId, usuarioId),
+        eq(intentoEvaluacion.aprobado, true),
+        eq(evaluacion.cursoId, cursoId),
+        eq(evaluacion.tipo, "examen"),
+        isNull(evaluacion.moduloId),
+      ),
+    )
+    .limit(1);
+  return Boolean(fila);
 }
 
 export async function leerCertificado(id: string, db: Db): Promise<Certificado | null> {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { certificado, curso, modulo, progreso, usuario } from "@/lib/db/schema";
+import { certificado, curso, evaluacion, intentoEvaluacion, modulo, progreso, usuario } from "@/lib/db/schema";
 import { sembrar } from "@/lib/db/seed/sembrar";
 import { bdPruebasDisponible, crearBdPrueba, type BdPrueba } from "@/lib/db/test-utils";
 import { CURSO_DEMO_SLUG } from "@/lib/usuario-demo";
@@ -34,6 +34,19 @@ describe.skipIf(!hayBd)("certificados de curso completado (con BBDD real)", () =
     await bd.db.insert(progreso).values(filas);
   };
 
+  /** Un intento aprobado (o suspendido) del examen final del curso de demo. */
+  const hacerExamen = async (u: UsuarioSesion, aprobado = true) => {
+    const [c] = await bd.db.select({ id: curso.id }).from(curso).where(eq(curso.slug, CURSO_DEMO_SLUG));
+    let [ex] = await bd.db.select({ id: evaluacion.id }).from(evaluacion).where(eq(evaluacion.tipo, "examen"));
+    ex ??= (await bd.db.insert(evaluacion).values({ cursoId: c.id, tipo: "examen", titulo: "Examen final", notaAprobado: 7 }).returning({ id: evaluacion.id }))[0];
+    await bd.db.insert(intentoEvaluacion).values({ usuarioId: u.id, evaluacionId: ex.id, respuestas: {}, nota: aprobado ? 8 : 4, aprobado });
+  };
+  /** Completa el curso y aprueba su examen final. */
+  const aprobarCurso = async (u: UsuarioSesion) => {
+    await completarCurso(u);
+    await hacerExamen(u);
+  };
+
   beforeAll(async () => {
     bd = await crearBdPrueba();
     await sembrar(bd.db);
@@ -44,9 +57,10 @@ describe.skipIf(!hayBd)("certificados de curso completado (con BBDD real)", () =
   });
   beforeEach(async () => {
     await bd.db.delete(certificado);
+    await bd.db.delete(intentoEvaluacion);
   });
 
-  it("sin completar todos los módulos no hay certificado (403) y no se guarda nada", async () => {
+  it("sin completar todos los módulos no hay examen ni certificado (403)", async () => {
     const carmen = await sesion("carmen@demo.test");
     await completarCurso(carmen, { menosUno: true });
 
@@ -55,9 +69,22 @@ describe.skipIf(!hayBd)("certificados de curso completado (con BBDD real)", () =
     expect(await estadoDelCertificado(carmen, CURSO_DEMO_SLUG, bd.db)).toEqual({ completado: false, certificado: null });
   });
 
-  it("al completar el curso emite un certificado firmado a nombre del usuario de la SESIÓN", async () => {
+  it("con los módulos completados pero sin APROBAR el examen final, tampoco (403)", async () => {
     const carmen = await sesion("carmen@demo.test");
     await completarCurso(carmen);
+    await hacerExamen(carmen, false);
+
+    await expect(emitirCertificado(carmen, CURSO_DEMO_SLUG, bd.db, deps)).rejects.toMatchObject({
+      codigo: "PROHIBIDO",
+      message: expect.stringMatching(/examen/),
+    });
+    expect(await bd.db.select().from(certificado)).toEqual([]);
+    expect(await estadoDelCertificado(carmen, CURSO_DEMO_SLUG, bd.db)).toEqual({ completado: true, certificado: null });
+  });
+
+  it("al aprobar el examen final emite un certificado firmado a nombre del usuario de la SESIÓN", async () => {
+    const carmen = await sesion("carmen@demo.test");
+    await aprobarCurso(carmen);
 
     const c = await emitirCertificado(carmen, CURSO_DEMO_SLUG, bd.db, deps);
 
@@ -73,7 +100,7 @@ describe.skipIf(!hayBd)("certificados de curso completado (con BBDD real)", () =
 
   it("pedirlo otra vez devuelve el mismo certificado (uno por alumno y curso)", async () => {
     const carmen = await sesion("carmen@demo.test");
-    await completarCurso(carmen);
+    await aprobarCurso(carmen);
 
     const primero = await emitirCertificado(carmen, CURSO_DEMO_SLUG, bd.db, deps);
     const segundo = await emitirCertificado(carmen, CURSO_DEMO_SLUG, bd.db, deps);
@@ -92,7 +119,7 @@ describe.skipIf(!hayBd)("certificados de curso completado (con BBDD real)", () =
   it("cada alumno ve solo SUS certificados", async () => {
     const carmen = await sesion("carmen@demo.test");
     const lucia = await sesion("lucia@demo.test");
-    await completarCurso(carmen);
+    await aprobarCurso(carmen);
     const c = await emitirCertificado(carmen, CURSO_DEMO_SLUG, bd.db, deps);
 
     expect((await listarMisCertificados(carmen, bd.db)).map((x) => x.id)).toEqual([c.id]);
@@ -101,7 +128,7 @@ describe.skipIf(!hayBd)("certificados de curso completado (con BBDD real)", () =
 
   it("la verificación pública enseña lo mínimo y dice si la firma es válida", async () => {
     const carmen = await sesion("carmen@demo.test");
-    await completarCurso(carmen);
+    await aprobarCurso(carmen);
     const c = await emitirCertificado(carmen, CURSO_DEMO_SLUG, bd.db, deps);
 
     const publico = await verificarCertificado(c.id, bd.db, deps);
@@ -112,7 +139,7 @@ describe.skipIf(!hayBd)("certificados de curso completado (con BBDD real)", () =
 
   it("si alguien cambia el certificado en la BBDD, la verificación lo detecta", async () => {
     const carmen = await sesion("carmen@demo.test");
-    await completarCurso(carmen);
+    await aprobarCurso(carmen);
     const c = await emitirCertificado(carmen, CURSO_DEMO_SLUG, bd.db, deps);
     await bd.db.update(certificado).set({ nombre: "Otra Persona" }).where(eq(certificado.id, c.id));
 

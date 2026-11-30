@@ -7,7 +7,7 @@ import { noEncontrado, prohibido } from "../compartido/errores";
 import { leerCursoPorSlug } from "../matriculas/repositorio";
 import { tieneElCurso } from "../matriculas/servicio";
 import { clavesDelServidor, EMISOR, firmar, verificar, type Claves, type DatosCertificado } from "./firma";
-import { haCompletadoElCurso, insertarCertificado, leerCertificado, leerCertificadoDe, listarCertificadosDe } from "./repositorio";
+import { haAprobadoElExamen, haCompletadoElCurso, insertarCertificado, leerCertificado, leerCertificadoDe, listarCertificadosDe } from "./repositorio";
 
 /** Certificado tal como se enseña y se descarga: los datos firmados, la firma y cómo comprobarla. */
 export type CertificadoFirmado = DatosCertificado & { firma: string; emisor: typeof EMISOR; algoritmo: "Ed25519" };
@@ -43,7 +43,8 @@ async function cursoDelAlumno(usuario: UsuarioSesion, slug: string, db: Db) {
 }
 
 /**
- * Emite el certificado del curso al usuario de la SESIÓN, si ha completado todos sus módulos.
+ * Emite el certificado del curso al usuario de la SESIÓN, si ha completado todos sus módulos y APROBADO el examen
+ * final (lo llama el examen al aprobar; POST /api/certificados lo devuelve si ya lo tiene).
  * Se crea una sola vez: si ya lo tiene, devuelve el mismo. El id es aleatorio (código de verificación) y
  * lo que se firma es el nombre y el título del curso de ese momento.
  */
@@ -59,6 +60,9 @@ export async function emitirCertificado(
   if (!(await haCompletadoElCurso(usuario.id, curso.id, db))) {
     throw prohibido("Todavía no has completado todos los módulos del curso");
   }
+  if (!(await haAprobadoElExamen(usuario.id, curso.id, db))) {
+    throw prohibido("Para obtener el certificado tienes que aprobar el examen final del curso");
+  }
 
   const datos: DatosCertificado = { id: randomUUID(), nombre: usuario.nombre, curso: curso.titulo, emitido: new Date().toISOString() };
   const firma = firmar(datos, deps.claves().privada);
@@ -70,7 +74,7 @@ export async function emitirCertificado(
   return aFirmado(guardado);
 }
 
-/** Para la pantalla del curso: ¿lo ha completado? ¿tiene ya el certificado? Nunca emite nada. */
+/** Para la pantalla del curso: ¿ha completado los módulos (se abre el examen)? ¿tiene ya el certificado? Nunca emite nada. */
 export async function estadoDelCertificado(usuario: UsuarioSesion, slug: string, db: Db = getDb()): Promise<EstadoCertificado> {
   const curso = await leerCursoPorSlug(slug, db);
   if (!curso) return { completado: false, certificado: null };

@@ -1,10 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { fechaCertificado } from "@/lib/formato";
-import { ObtenerCertificado } from "./obtener-certificado";
+import { ExamenFinal } from "./examen-final";
 import { TarjetaCertificado } from "./tarjeta-certificado";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const certificado = {
   id: "8f3c2a1e-0b4d-4e7a-9c11-2f5e6d7a8b90",
@@ -35,18 +34,20 @@ describe("TarjetaCertificado", () => {
   });
 });
 
-describe("ObtenerCertificado (pantalla del curso)", () => {
-  it("si ya lo tiene, enlaza a su certificado", () => {
-    const html = renderToStaticMarkup(<ObtenerCertificado curso="desarrollo-web" certificadoId={certificado.id} />);
+describe("ExamenFinal (pantalla del curso)", () => {
+  it("con el examen aprobado, enlaza a su certificado", () => {
+    const html = renderToStaticMarkup(<ExamenFinal curso="desarrollo-web" certificadoId={certificado.id} />);
+    expect(html).toContain("Has aprobado el examen final");
     expect(html).toContain(`href="/verificar/${certificado.id}"`);
     expect(html).toContain("Ver tu certificado");
-    expect(html).not.toContain("<button");
   });
 
-  it("si aún no lo tiene, muestra el botón para obtenerlo", () => {
-    const html = renderToStaticMarkup(<ObtenerCertificado curso="desarrollo-web" certificadoId={null} />);
-    expect(html).toMatch(/<button[^>]*>.*Obtener tu certificado/);
-    expect(html).toContain("Has completado el curso");
+  it("con los módulos completados, lleva al examen final", () => {
+    const html = renderToStaticMarkup(<ExamenFinal curso="desarrollo-web" certificadoId={null} />);
+    expect(html).toContain("Examen final disponible");
+    expect(html).toContain(`href="/dashboard/desarrollo-web/examen"`);
+    expect(html).toContain("Hacer el examen");
+    expect(html).not.toContain("/verificar/");
   });
 });
 

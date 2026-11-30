@@ -224,8 +224,8 @@ export async function guardarTestModulo(
   });
 }
 
-/** Las filas de `intento` de unas respuestas corregidas. */
-function filasIntento(usuarioId: string, resultados: TestCorregido["resultados"]) {
+/** Las filas de `intento` de unas respuestas corregidas (también las usa el examen final). */
+export function filasIntento(usuarioId: string, resultados: TestCorregido["resultados"]) {
   return resultados.map(({ pregunta, respuesta, correccion }) => ({
     usuarioId,
     ejercicioId: pregunta.id,
