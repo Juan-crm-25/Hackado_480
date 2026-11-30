@@ -1,10 +1,15 @@
+import { Award } from "lucide-react";
+import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { iniciales } from "@/components/navegacion/avatar-usuario";
 import { Suspense } from "react";
-import { EstadoCargando, EstadoError } from "@/components/estado";
+import { EstadoCargando, EstadoError, EstadoVacio } from "@/components/estado";
 import { BarraPremios } from "@/components/premios/barra-premios";
+import { fechaCertificado } from "@/lib/formato";
+import type { UsuarioSesion } from "@/server/auth/roles";
 import { requerirUsuarioActual } from "@/server/auth/usuario-actual";
+import { listarMisCertificados, type CertificadoFirmado } from "@/server/certificados/servicio";
 import { obtenerSaldoPremios, type SaldoPremios } from "@/server/recompensas/servicio";
 
 /** Perfil del usuario de la sesión. De momento solo lectura. */
@@ -21,7 +26,7 @@ export default function Perfil() {
 
 async function DatosPerfil() {
   const usuario = await requerirUsuarioActual();
-  const saldo = await leerSaldo(usuario.id);
+  const [saldo, certificados] = await Promise.all([leerSaldo(usuario.id), leerCertificados(usuario)]);
 
   return (
     <>
@@ -46,6 +51,34 @@ async function DatosPerfil() {
         <EstadoError className="max-w-xl">No se han podido cargar tus puntos ni tus premios.</EstadoError>
       )}
 
+      <section aria-labelledby="certificados" className="flex max-w-xl flex-col gap-3">
+        <h2 id="certificados" className="text-xl font-bold">
+          Tus certificados
+        </h2>
+        {certificados === null ? (
+          <EstadoError>No se han podido cargar tus certificados.</EstadoError>
+        ) : certificados.length === 0 ? (
+          <EstadoVacio>Cuando completes todos los módulos de un curso, podrás obtener aquí su certificado.</EstadoVacio>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {certificados.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/verificar/${c.id}`}
+                  className="flex min-h-11 items-center gap-3 rounded-lg border p-3 transition-colors duration-150 ease-in-out hover:bg-muted"
+                >
+                  <Award className="size-5 shrink-0" aria-hidden />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium">{c.curso}</span>
+                    <span className="text-sm text-muted-foreground">Emitido el {fechaCertificado(c.emitido)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <p className="max-w-prose text-sm text-muted-foreground">Pronto podrás editar tu perfil.</p>
     </>
   );
@@ -57,6 +90,16 @@ async function leerSaldo(usuarioId: string): Promise<SaldoPremios | null> {
     return await obtenerSaldoPremios(usuarioId);
   } catch (error) {
     console.error("[perfil] No se pudo leer el saldo de los premios:", error);
+    return null;
+  }
+}
+
+/** Certificados del usuario; si la BBDD falla, el perfil se sigue viendo con el aviso. */
+async function leerCertificados(usuario: UsuarioSesion): Promise<CertificadoFirmado[] | null> {
+  try {
+    return await listarMisCertificados(usuario);
+  } catch (error) {
+    console.error("[perfil] No se pudieron leer los certificados:", error);
     return null;
   }
 }

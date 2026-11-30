@@ -68,3 +68,9 @@
 **Alternativas:** montar ya Upstash o Vercel KV; un proxy propio delante de la API; no cachear nada.
 **Por qué:** en Vercel cada instancia del servidor tiene su propia memoria, así que la caché en memoria no se comparte: en el peor caso se repite una lectura o una llamada barata, pero nunca se da un dato equivocado. Para el tráfico de una demo es suficiente, y nos ahorra otro servicio, otra clave y otro coste. Upstash tiene sentido cuando haya tráfico real y muchas instancias: entonces evita repetir llamadas a la BBDD y a la IA. Antes de contratarlo hay que confirmar que los datos se quedan en una región de la UE (decisión 1) y revisar el precio.
 
+
+## 9. Diagnóstico inicial por intereses, sin «dominado» en el MVP (30/11)
+
+**Decisión:** el diagnóstico inicial del MVP es **por intereses**: al apuntarse, el alumno valora cada módulo en «Personaliza tu ruta» («Me interesa mucho», «Me interesa», «Ya lo sé») y su ruta sugerida se reordena (`GET/PUT /api/cursos/:slug/ruta`, `src/lib/ruta.ts`). **No hay diagnóstico de conocimientos por preguntas ni estado «dominado»** en el MVP: un módulo solo pasa a completado al aprobar su test. El servidor del diagnóstico rápido por módulo (#6, `GET/POST /api/modulos/:id/diagnostico`) y el valor `dominado` del enum se quedan hechos, con sus tests, pero sin pantalla. Lucía empieza la demo sin ningún módulo dominado.
+**Alternativas:** hacer la pantalla del diagnóstico rápido (#6) y enseñar «dominado» en la demo; quitar también su código.
+**Por qué:** quien ya sabe un módulo puede ir directo a su test y completarlo en un par de minutos, y la ruta por intereses ya le manda al final lo que dice saber. Un diagnóstico de 3 preguntas no demuestra que lo sepa y añadía un estado intermedio que había que explicar. No se borra el código para no gastar tiempo el día de la demo y por si se recupera.

@@ -32,7 +32,7 @@ Opcional: un script exportará los markdown a `conocimiento/<curso>/<modulo>/<cl
 
 ---
 
-## 3. Tablas (34)
+## 3. Tablas (35)
 
 | Bloque | Tablas |
 |---|---|
@@ -46,12 +46,13 @@ Opcional: un script exportará los markdown a `conocimiento/<curso>/<modulo>/<cl
 | Tutor IA | `conversacion`, `mensaje`, `uso_ia` |
 | Foro | `tema_foro`, `comentario_foro`, `punto_foro`, `insignia`, `usuario_insignia` |
 | Premios del perfil | `movimiento_puntos`: lo que cambia el saldo de puntos (canjes, que restan, y puntos de demo, que suman). Saldo = puntos del foro + movimientos. Los premios son datos de demo (`src/lib/demo/premios.ts`). |
+| Certificados | `certificado`: uno por alumno y curso completado, con lo que se firmó (nombre, curso y fecha) y la firma Ed25519. Su `id` aleatorio es el código de verificación (`src/server/certificados`). |
 
 ### El esquema en código
 
 | Qué | Dónde |
 |---|---|
-| Tablas, un fichero por bloque (`usuarios`, `catalogo`, `acceso`, `material`, `ejercicios`, `evaluaciones`, `tutor`, `foro`) | `src/lib/db/schema/` |
+| Tablas, un fichero por bloque (`usuarios`, `catalogo`, `acceso`, `material`, `ejercicios`, `evaluaciones`, `tutor`, `foro`, `premios`, `certificados`) | `src/lib/db/schema/` |
 | Valores fijos (rol, tipo de ejercicio, estado del pedido…) como `enum` de PostgreSQL | `src/lib/db/schema/enums.ts` |
 | Cliente para consultar: `getDb()`. Se crea en el primer uso (no al importar) y abre como mucho 1 conexión por instancia | `src/lib/db/client.ts` |
 | Migraciones SQL generadas | `drizzle/` |

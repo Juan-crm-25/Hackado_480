@@ -446,3 +446,66 @@ Para desarrollar el tutor se escribieron **transcripciones de prueba del módulo
 
 - El tutor de los demás cursos (servicio y chat leen el curso de la demo).
 - Para ver los tests con avatar en local hay que generar los ejercicios (`npm run generar:ejercicios`) y aprobarlos.
+
+---
+
+## Trabajo de Sergio — Lunes 30/11/2026: diagnóstico por intereses y sin «dominado»
+
+### Qué hicimos
+
+| Tema | Qué hace |
+|---|---|
+| Documentación del diagnóstico | El SPEC (flujo, respuesta a los problemas, H6, alcance y recorrido de la demo), `docs/arquitectura.md` y los README de `evaluaciones` y `matriculas` cuentan el diagnóstico inicial como **«Personaliza tu ruta»** (por intereses) y dejan fuera del MVP el diagnóstico por preguntas y el estado «dominado». Nueva decisión 9 en `docs/decisiones.md` |
+| Datos de partida de Lucía | Sin Maquetación «dominado»: empieza con HTML completado y CSS en curso. Cambiado en `progresoDemo` (con sus tests) y en Neon |
+| Neon (con Héctor) | Corregidos dos textos del material de especificidad (el `1 1 1` es ID + clase + etiqueta) y dos enunciados (el ejercicio 0-0-1 contra 0-1-0 y la pregunta de examen cortada). Lanzada la actividad simulada del Radar (`db:seed:actividad`) |
+
+### Decisiones tomadas
+
+| Decisión | Por qué |
+|---|---|
+| Diagnóstico inicial por intereses, sin «dominado» (decisión 9) | Quien ya sabe un módulo aprueba su test y lo completa en un par de minutos; 3 preguntas no demuestran que lo sepa |
+| Se queda el código del diagnóstico rápido (#6), sin pantalla | No gastar tiempo el día de la demo y poder recuperarlo |
+| Las respuestas cortas siguen sin aceptar plurales en la demo | Se usa la chuleta; aceptar variantes es un siguiente paso |
+
+### Pendiente
+
+- Respuestas cortas que acepten plurales y variantes.
+- El tutor dice «fuera del temario» si se le pregunta «¿qué es CSS?» en el módulo de CSS (se explica en el vídeo de HTML): propuesta de un botón «Ir al módulo» en esa respuesta.
+- La transcripción de v04 dice «0 10» e «ideas» en vez de «0 1 0» e «IDs» (lo repite el tutor).
+- El examen de Maquetación responsive se quedó sin preguntas al generarlo (`Preguntas de examen insuficientes`).
+
+---
+
+## Trabajo de Juan — Lunes 30/11/2026: examen final y certificados firmados
+
+**Quién:** Juan Carmona, con Claude Code (Claude Opus 5.5).
+**Por qué:** 480 Academy quiere emitir certificados **íntegros**: que se pueda comprobar que son suyos y que nadie pueda falsificarlos ni cambiarlos. El certificado se entrega al **aprobar el examen final** del curso, que solo aparece al completar todos los módulos.
+
+### Qué hicimos
+
+| Tema | Qué hace |
+|---|---|
+| Examen final | Al completar **todos** los módulos, la pantalla del curso muestra «Examen final disponible». Hasta 10 preguntas del banco de examen, repartidas entre todos los módulos, con la misma corrección y la misma firma de la selección que el test del módulo. Se aprueba con un **7** y se puede repetir sin esperar |
+| Certificado al aprobar | Al aprobar el examen se emite el certificado y el resultado enlaza a él; el curso pasa a «Has aprobado el examen final». Uno por alumno y curso |
+| Firma digital | 480 Academy lo **firma** con su clave privada (Ed25519, incluido en Node, sin librerías) y cualquiera lo **comprueba** con la clave pública, que se publica. Si cambia una letra del nombre, el curso o la fecha, la firma deja de cuadrar |
+| Verificación pública | `/verificar/<código>`: sin iniciar sesión se ve el certificado y «Firma válida» (o el aviso de que no es válido). Se puede copiar el enlace y descargar el certificado firmado (.json) para comprobarlo por fuera |
+| Privacidad | El código es aleatorio (UUID): solo lo ve quien tiene el enlace. No hay listados ni búsquedas, la página no sale en buscadores y solo enseña nombre, curso y fecha. Cada alumno ve los suyos en «Tus certificados» del perfil |
+| Tabla nueva `certificado` | Migración `0005_certificados`. Guarda lo que se firmó y la firma. El examen usa las tablas que ya había (`evaluacion`, `intento_evaluacion`, `intento`) |
+
+### Decisiones tomadas
+
+| Decisión | Alternativas | Por qué |
+|---|---|---|
+| Firma con clave privada y pública (Ed25519) | Solo un código en la BBDD; PDF con certificado cualificado (eIDAS); Open Badges | Se puede comprobar aunque la web no esté y sin pagar a una entidad certificadora. Open Badges usa la misma idea y queda como siguiente paso |
+| El certificado se **firma**, no se cifra | «Cifrarlo con la privada» | Lo que importa es que no se pueda cambiar ni inventar; el certificado tiene que poder leerse |
+| Se guarda el nombre y el curso del momento | Leerlos del usuario y del curso | Si el alumno cambia de nombre o el curso de título, la firma seguiría cuadrando con lo que se emitió |
+| El certificado se gana aprobando el examen final (7 sobre 10), sin espera entre intentos | Darlo al completar los módulos; esperar entre intentos | Decisión del equipo: el certificado demuestra que se ha aprobado. Es para la demo, así que no se limita repetirlo ni se amplía el banco (3 preguntas por módulo) |
+| El examen reutiliza las preguntas, la corrección y la firma de la selección del test del módulo | Hacerlo aparte | Menos código y el alumno ya conoce la pantalla |
+| Código aleatorio en el enlace | Números seguidos | Con números seguidos cualquiera podría ver los certificados de todos probando |
+
+### Pendiente
+
+- Generar la clave de producción (`npm run certificados:clave`) y ponerla en Vercel como `CERTIFICADOS_CLAVE_PRIVADA`. Una vez puesta no se cambia: los certificados emitidos dejarían de verificarse.
+- Aplicar la migración `0005_certificados` en Neon.
+- Para enseñarlo en la demo hace falta un alumno con los cuatro módulos completados (o completarlos en directo) y el banco de examen aprobado en Neon.
+- Opcional: QR en el certificado, PDF para imprimir y formato Open Badges.

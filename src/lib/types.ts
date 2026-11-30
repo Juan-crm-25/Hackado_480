@@ -164,6 +164,28 @@ export interface ResultadoTestModulo {
   resultados: ResultadoPregunta[];
 }
 
+/** GET /api/cursos/:slug/examen — el examen final del curso: hasta 10 preguntas de todos los módulos, firmadas. */
+export interface ExamenCurso {
+  curso: string;
+  preguntas: EjercicioPublico[];
+  /** Firma de las preguntas que han salido: se devuelve tal cual al entregar el examen. */
+  firma: string;
+  /** Nota sobre 10 para aprobar y obtener el certificado. */
+  notaAprobado: number;
+}
+
+/** POST /api/cursos/:slug/examen — la nota y, si aprueba, el certificado que se le acaba de emitir. */
+export interface ResultadoExamen {
+  nota: number;
+  aprobado: boolean;
+  notaAprobado: number;
+  /** La mejor nota de todos sus intentos. */
+  mejorNota: number;
+  resultados: ResultadoPregunta[];
+  /** Código del certificado (para /verificar/:id) si ha aprobado; null si no. */
+  certificadoId: string | null;
+}
+
 // ─── Alumno, intentos y progreso ─────────────────────────────────────────────
 
 /** Datos personales: NUNCA salen hacia la IA (los filtra la capa de privacidad, issue #9). */

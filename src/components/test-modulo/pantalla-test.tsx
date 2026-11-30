@@ -9,7 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { leerRespuesta, mensajeDeError } from "@/lib/peticiones";
-import type { EjercicioPublico, ResultadoPregunta, ResultadoTestModulo, TestModulo } from "@/lib/types";
+import type { EjercicioPublico, ResultadoExamen, ResultadoPregunta, ResultadoTestModulo, TestModulo } from "@/lib/types";
 import { animoTest } from "@/components/tutor/animo-tutor";
 import { AvatarMarca } from "@/components/tutor/avatar-marca";
 import { cn } from "@/lib/utils";
@@ -107,7 +107,7 @@ export function PantallaTestModulo({ moduloId, videos }: { moduloId: string; vid
   );
 }
 
-/** Las preguntas del test y el botón de entregar, que se activa cuando están todas respondidas. */
+/** Las preguntas del test (o del examen final) y el botón de entregar, que se activa cuando están todas respondidas. */
 export function Preguntas({
   test,
   respuestas,
@@ -115,8 +115,11 @@ export function Preguntas({
   error,
   onCambiar,
   onEntregar,
+  que = "test",
 }: {
-  test: TestModulo;
+  test: Pick<TestModulo, "preguntas" | "notaAprobado">;
+  /** Cómo se llama en los botones: «test» o «examen». */
+  que?: "test" | "examen";
   respuestas: Respuestas;
   corrigiendo: boolean;
   error?: string;
@@ -153,7 +156,7 @@ export function Preguntas({
       {error && <EstadoError>{error}</EstadoError>}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="accent" disabled={!completas || corrigiendo}>
-          {corrigiendo ? "Corrigiendo tu test…" : "Entregar el test"}
+          {corrigiendo ? `Corrigiendo tu ${que}…` : `Entregar el ${que}`}
         </Button>
         {corrigiendo && <AvatarMarca mood="thinking" size={40} />}
         <p aria-live="polite" className="text-sm text-muted-foreground">
@@ -281,12 +284,15 @@ export function ResultadoDelTest({
   resultado,
   videos,
   acciones,
+  mensaje,
 }: {
-  test: TestModulo;
+  test: Pick<TestModulo, "preguntas">;
   respuestas: Respuestas;
-  resultado: ResultadoTestModulo;
+  resultado: ResultadoTestModulo | ResultadoExamen;
   videos: VideoResumen[];
   acciones?: React.ReactNode;
+  /** La frase bajo la nota; por defecto, la del test del módulo. */
+  mensaje?: string;
 }) {
   const Icono = resultado.aprobado ? CircleCheck : CircleX;
   return (
@@ -301,7 +307,7 @@ export function ResultadoDelTest({
           {textoNota(resultado.nota)}
           <span className="text-lg font-semibold"> / 10</span>
         </p>
-        <p className="text-sm">{mensajeResultado(resultado)}</p>
+        <p className="text-sm">{mensaje ?? ("estado" in resultado ? mensajeResultado(resultado) : "")}</p>
         {resultado.mejorNota > resultado.nota && <p className="text-sm">Tu mejor nota: {textoNota(resultado.mejorNota)}</p>}
       </section>
       {acciones}

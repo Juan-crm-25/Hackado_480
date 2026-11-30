@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ExamenFinal } from "@/components/certificados/examen-final";
 import { AyudaBd } from "@/components/cursos/ayuda-bd";
 import { EsqueletoCursoAlumno } from "@/components/cursos/esqueletos";
 import { TarjetaModulo } from "@/components/cursos/tarjeta-modulo";
@@ -13,6 +14,7 @@ import { estadoDeModulo, etiquetaEstado, moduloParaSeguir } from "@/lib/estado-m
 import { aplicarOrden } from "@/lib/ruta";
 import { requerirUsuarioActual } from "@/server/auth/usuario-actual";
 import { cargarCursoPorSlug } from "@/server/catalogo/servicio";
+import { estadoDelCertificado } from "@/server/certificados/servicio";
 import { cargarAvanceDelCurso, tieneElCurso } from "@/server/matriculas/servicio";
 
 // Enlace de texto con zona táctil de 44 px (docs/estilo.md, apartado 7).
@@ -72,7 +74,7 @@ async function ContenidoCurso({ params }: { params: PageProps<"/dashboard/[slug]
   const { curso } = resultado;
   // Solo los cursos con vídeos tienen pantallas de módulo (vídeos y test); el resto, «Contenido próximamente».
   const disponible = curso.modulos.some((m) => m.clases.length > 0);
-  const avance = await cargarAvanceDelCurso(usuario.id, curso.id);
+  const [avance, certificado] = await Promise.all([cargarAvanceDelCurso(usuario.id, curso.id), estadoDelCertificado(usuario, curso.id)]);
   const modulos = aplicarOrden(curso.modulos, avance.orden);
   const progreso = avance.progreso;
   // Si ya ha terminado todos los módulos, «Sigue donde lo dejaste» propone el principal de su ruta para repasar.
@@ -87,6 +89,9 @@ async function ContenidoCurso({ params }: { params: PageProps<"/dashboard/[slug]
         <h1 className="text-3xl leading-tight font-bold md:text-4xl">{curso.titulo}</h1>
         <p className="max-w-prose text-sm text-muted-foreground">{curso.descripcion}</p>
       </header>
+
+      {/* Con todos los módulos completados: el examen final o, si ya lo ha aprobado, su certificado firmado. */}
+      {certificado.completado && <ExamenFinal curso={curso.id} certificadoId={certificado.certificado?.id ?? null} />}
 
       {!avance.orden && (
         <section

@@ -12,7 +12,7 @@ export function cuantasRespondidas(preguntas: EjercicioPublico[], respuestas: Re
 }
 
 /** Lo que se manda al entregar: la firma del test y una respuesta por pregunta, en su orden. */
-export function peticionEntrega(test: TestModulo, respuestas: Respuestas): PeticionTestModulo {
+export function peticionEntrega(test: Pick<TestModulo, "firma" | "preguntas">, respuestas: Respuestas): PeticionTestModulo {
   return {
     firma: test.firma,
     respuestas: test.preguntas.map((p) => {

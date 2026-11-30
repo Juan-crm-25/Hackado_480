@@ -21,6 +21,7 @@ const TABLAS = [
   "conversacion", "mensaje", "uso_ia", "duda_humana",
   "tema_foro", "comentario_foro", "punto_foro", "insignia", "usuario_insignia",
   "movimiento_puntos",
+  "certificado",
 ];
 
 // Lista completa de una unión: si falta un valor, el tipo es `never` y tsc falla;
@@ -47,12 +48,12 @@ export type EnumsIgualesAlContrato = [
 ];
 
 describe("esquema de la BBDD", () => {
-  it("exporta exactamente las 34 tablas del modelo de datos", () => {
+  it("exporta exactamente las 35 tablas del modelo de datos", () => {
     const nombres = (Object.values(schema) as unknown[])
       .filter((valor): valor is PgTable => valor instanceof PgTable)
       .map((tabla) => getTableConfig(tabla).name);
 
-    expect(TABLAS).toHaveLength(34);
+    expect(TABLAS).toHaveLength(35);
     expect(nombres.sort()).toEqual([...TABLAS].sort());
   });
 
