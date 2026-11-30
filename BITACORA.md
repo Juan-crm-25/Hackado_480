@@ -446,3 +446,36 @@ Para desarrollar el tutor se escribieron **transcripciones de prueba del módulo
 
 - El tutor de los demás cursos (servicio y chat leen el curso de la demo).
 - Para ver los tests con avatar en local hay que generar los ejercicios (`npm run generar:ejercicios`) y aprobarlos.
+
+---
+
+## Trabajo de Juan — Lunes 30/11/2026: certificados firmados
+
+**Quién:** Juan Carmona, con Claude Code (Claude Opus 5.5).
+**Por qué:** 480 Academy quiere emitir certificados **íntegros**: que se pueda comprobar que son suyos y que nadie pueda falsificarlos ni cambiarlos.
+
+### Qué hicimos
+
+| Tema | Qué hace |
+|---|---|
+| Certificado al completar el curso | Cuando el alumno completa **todos** los módulos, la pantalla del curso muestra «Has completado el curso» y el botón «Obtener tu certificado». Uno por alumno y curso: pedirlo otra vez da el mismo |
+| Firma digital | 480 Academy lo **firma** con su clave privada (Ed25519, incluido en Node, sin librerías) y cualquiera lo **comprueba** con la clave pública, que se publica. Si cambia una letra del nombre, el curso o la fecha, la firma deja de cuadrar |
+| Verificación pública | `/verificar/<código>`: sin iniciar sesión se ve el certificado y «Firma válida» (o el aviso de que no es válido). Se puede copiar el enlace y descargar el certificado firmado (.json) para comprobarlo por fuera |
+| Privacidad | El código es aleatorio (UUID): solo lo ve quien tiene el enlace. No hay listados ni búsquedas, la página no sale en buscadores y solo enseña nombre, curso y fecha. Cada alumno ve los suyos en «Tus certificados» del perfil |
+| Tabla nueva `certificado` | Migración `0005_certificados`. Guarda lo que se firmó y la firma |
+
+### Decisiones tomadas
+
+| Decisión | Alternativas | Por qué |
+|---|---|---|
+| Firma con clave privada y pública (Ed25519) | Solo un código en la BBDD; PDF con certificado cualificado (eIDAS); Open Badges | Se puede comprobar aunque la web no esté y sin pagar a una entidad certificadora. Open Badges usa la misma idea y queda como siguiente paso |
+| El certificado se **firma**, no se cifra | «Cifrarlo con la privada» | Lo que importa es que no se pueda cambiar ni inventar; el certificado tiene que poder leerse |
+| Se guarda el nombre y el curso del momento | Leerlos del usuario y del curso | Si el alumno cambia de nombre o el curso de título, la firma seguiría cuadrando con lo que se emitió |
+| El alumno pulsa un botón para obtenerlo | Emitirlo solo al aprobar el último test | No toca el código de los tests (de Sergio) y el alumno decide cuándo |
+| Código aleatorio en el enlace | Números seguidos | Con números seguidos cualquiera podría ver los certificados de todos probando |
+
+### Pendiente
+
+- Generar la clave de producción (`npm run certificados:clave`) y ponerla en Vercel como `CERTIFICADOS_CLAVE_PRIVADA`. Una vez puesta no se cambia: los certificados emitidos dejarían de verificarse.
+- Aplicar la migración `0005_certificados` en Neon.
+- Opcional: QR en el certificado, PDF para imprimir y formato Open Badges.

@@ -198,6 +198,8 @@ Estado: ✅ existe · 🔁 existe, se migrará a la BBDD y a esta estructura · 
 | `GET /api/radar/dudas?curso=<slug>` | profesor del curso | tutor (H9: dudas pasadas a un tutor humano) | ✅ |
 | `POST /api/radar/dudas/[id]/respuesta` | profesor del curso | tutor (H9: el profesor responde, sin IA) | ✅ |
 | `POST /api/tutor/humano` · `GET /api/tutor/humano?modulo=<slug>` | usuario (solo sus preguntas) | tutor (H9) | ✅ |
+| `GET/POST /api/certificados` | usuario (solo los suyos; POST: tener el curso y haberlo completado) | certificados | ✅ |
+| `GET /api/certificados/:id` · `GET /api/certificados/clave-publica` | publico (solo con el código; sin listados) | certificados (verificación de la firma) | ✅ |
 
 ### Validación del foro por IA
 
