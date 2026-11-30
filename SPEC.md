@@ -3,6 +3,8 @@
 > Paquete de diseño de la sesión 1 (23/11/2026). Es la base de lo que construiremos el 30/11.
 >
 > **Actualizado el 25/11** con el alcance del MVP: el login y el pago se simulan, no hay panel de administración, el diagnóstico inicial reordena la ruta y el alumno puede pasar una duda a un tutor humano.
+>
+> **Actualizado el 30/11:** el diagnóstico inicial es por **intereses** («Personaliza tu ruta»), no por preguntas de conocimiento, y el estado «dominado» queda fuera del MVP (ver `docs/decisiones.md`, decisión 9).
 
 ---
 
@@ -24,8 +26,8 @@ Paga por un acompañamiento cercano que 6 tutores no pueden dar a 1.200 alumnos.
 |---|---|---|
 | 0 | **Portada pública** (`/`) | Cualquiera ve el catálogo de cursos sin entrar. |
 | 1 | **Apuntarse: login y pago** | El login salta **al pulsar «Apuntarse»** en un curso, y después el pago. Quien ya tiene sesión entra directo a su panel. **En el MVP los dos son simulados:** se entra como un usuario de demo (hay uno de cada rol: alumno, profesor y admin) y se paga con un botón de prueba. |
-| 2 | **Diagnóstico inicial** | Al apuntarse, unas pocas preguntas. Los módulos que el alumno ya domina quedan como **dominados** y su ruta sugerida se reordena. |
-| 2b | **Panel del alumno** (`/dashboard`) | Muestra el avatar, el nombre y los cursos. Para cada módulo, una **ruta sugerida** y su estado: pendiente, en curso, dominado o completado. |
+| 2 | **Diagnóstico inicial: «Personaliza tu ruta»** | Al apuntarse, el alumno valora cada módulo según su interés («Me interesa mucho», «Me interesa» o «Ya lo sé») y su ruta sugerida se reordena: primero lo que más le interesa y al final lo que ya sabe. No hay preguntas de conocimiento ni se marca nada como sabido. |
+| 2b | **Panel del alumno** (`/dashboard`) | Muestra el avatar, el nombre y los cursos. Para cada módulo, una **ruta sugerida** y su estado: pendiente, en curso o completado. |
 | 3 | **Curso X** | Banner, descripción y lista de módulos. El alumno los recorre en el orden que quiera (no es un itinerario lineal). |
 | 4 | **Módulo Y** | Vídeos del módulo, botón al **tutor IA del módulo** y acceso a los **ejercicios de verificación**. |
 | 5 | **Tutor del módulo** | Agente limitado al temario del módulo: responde dudas y genera resúmenes, tarjetas de estudio e infografías. Con el botón **«Hablar con un tutor humano»** el alumno pasa la duda a su profesor, que la responde desde el Radar. |
@@ -39,8 +41,8 @@ Paga por un acompañamiento cercano que 6 tutores no pueden dar a 1.200 alumnos.
 
 | Problema de 480 Academy | Qué hace nuestra solución |
 |---|---|
-| **Los alumnos se saltan los vídeos** | Cada módulo tiene **ejercicios de verificación** generados a partir del contenido de los vídeos. Para dar el módulo por **completado** hay que resolverlos, también si el diagnóstico lo marcó como dominado. Si el alumno falla, la corrección le lleva al minuto concreto del vídeo donde se explica. Así el vídeo tiene un motivo para verse, aunque nada obliga a verlo entero. |
-| **Los itinerarios son iguales para todos** | Los módulos son **no lineales**. Al apuntarse, un **diagnóstico inicial** marca como **dominados** los módulos que el alumno ya sabe y reordena su ruta sugerida, sin bloquear nada. Dentro de un módulo, cada vídeo se desbloquea al superar el test del anterior (no hace falta verlo); la ruta entre módulos sigue libre. Test de demostración hasta #3. «Dominado» solo cambia el orden: unas pocas preguntas no demuestran que sepa, así que para darlo por completado hace los ejercicios de verificación (a quien lo domina le llevan un par de minutos). El tutor IA adapta el nivel de sus explicaciones. |
+| **Los alumnos se saltan los vídeos** | Cada módulo tiene **ejercicios de verificación** generados a partir del contenido de los vídeos. Para dar el módulo por **completado** hay que aprobar su test, también si el alumno dijo que ya lo sabía. Si el alumno falla, la corrección le lleva al minuto concreto del vídeo donde se explica. Así el vídeo tiene un motivo para verse, aunque nada obliga a verlo entero. |
+| **Los itinerarios son iguales para todos** | Los módulos son **no lineales**. Al apuntarse, un **diagnóstico inicial por intereses** («Personaliza tu ruta») reordena su ruta sugerida según lo que más le interesa y lo que ya sabe, sin bloquear nada. Dentro de un módulo, cada vídeo se desbloquea al superar el test del anterior (no hace falta verlo); la ruta entre módulos sigue libre. Quien ya sabe un módulo no necesita un diagnóstico de conocimientos: puede ir directo a su test y completarlo (a quien lo domina le lleva un par de minutos). El tutor IA adapta el nivel de sus explicaciones. |
 | **No sabemos si el alumno aprende** | Los resultados de los ejercicios por módulo y por concepto son la **métrica intermedia** que falta entre el play y el examen final. Cada intento se registra como evento de aprendizaje. |
 | **El acompañamiento no llega a todos** | Un **tutor IA por módulo**, disponible 24/7 y limitado a su temario, resuelve las dudas frecuentes. El **Radar del tutor** (idea original) señala a los 6 tutores humanos dónde hacen falta de verdad. Si la IA no basta, el alumno pasa la duda a un **tutor humano** desde el chat, y el profesor la responde desde el Radar. En la app, el tutor humano es el **profesor del curso** (no hay un rol «tutor» aparte). |
 
@@ -55,7 +57,7 @@ Paga por un acompañamiento cercano que 6 tutores no pueden dar a 1.200 alumnos.
 | H3 | alumno | resolver los ejercicios de verificación de un módulo | comprobar que he aprendido y completar el módulo | **Imprescindible** | Se presentan entre 5 y 8 ejercicios del banco del módulo. Las respuestas abiertas se corrigen con una rúbrica. El feedback incluye un enlace al vídeo y minuto que hay que repasar. El progreso se guarda. |
 | H4 | profesor | dar ejemplos y el tipo de ejercicio de cada módulo | que la IA genere ejercicios que no se desvíen de lo que quiero evaluar | **Imprescindible** | Se configura en un fichero (sin panel de administración). Los ejercicios generados respetan el tipo y el formato de los ejemplos. El profesor puede revisarlos antes de publicarlos. |
 | H5 | tutor | ver qué alumnos están atascados y en qué conceptos | dedicar mi tiempo a quien lo necesita | **Imprescindible** | El Radar lista los alumnos con fallos repetidos o inactividad, los conceptos más fallados por módulo y un resumen de las dudas frecuentes hechas al tutor IA. También muestra las dudas que los alumnos le han pasado (H9), para responderlas. |
-| H6 | alumno con experiencia | hacer un diagnóstico inicial al apuntarme a un curso | no tener que ver contenido que ya domino | **Imprescindible** | Unas pocas preguntas al apuntarse. Los módulos que domina quedan como dominados y su ruta sugerida se reordena (`matricula.orden_modulos`). Nada se bloquea, y para completar un módulo dominado sigue haciendo sus ejercicios de verificación. |
+| H6 | alumno con experiencia | hacer un diagnóstico inicial al apuntarme a un curso | empezar por lo que más me interesa y no tener que ver primero contenido que ya domino | **Imprescindible** | Al apuntarse, el alumno valora cada módulo («Me interesa mucho», «Me interesa», «Ya lo sé») y su ruta sugerida se reordena (`matricula.orden_modulos`). Nada se bloquea ni se marca como sabido: para completar un módulo, también uno que ya sabe, aprueba su test. **Fuera del MVP (30/11):** el diagnóstico de conocimientos por preguntas y el estado «dominado»; el servidor del diagnóstico rápido por módulo (#6) queda hecho, sin pantalla. |
 | H7 | alumno | ver una infografía de cada concepto | entenderlo de un vistazo | **Deseable** | No es una imagen: la IA elige una de nuestras plantillas (capas, jerarquía, comparativa o pasos) y rellena sus datos, y nosotros la dibujamos en HTML. Es legible a 360 px, se genera una por concepto y, como el material común, solo se publica si una persona la ha revisado. |
 
 | H9 | alumno | pasar una duda a un tutor humano cuando el tutor IA no me basta | tener el trato cercano por el que pago | **Imprescindible** ✅ | Botón «Hablar con un tutor humano» en el chat del tutor. La duda llega al Radar del profesor del curso, que la responde desde allí, y el alumno ve la respuesta en su chat marcada como «respondido por tu tutor». La IA no interviene en esa respuesta. |
@@ -124,7 +126,7 @@ El modelo completo (31 tablas), sus reglas y el formato en que la IA guarda el m
 
 - **Catálogo:** Categoría → Curso → Módulo → Clase (un vídeo con su transcripción y apuntes en markdown). Los módulos llevan etiquetas que usa el diagnóstico para proponer una ruta personal.
 - **Usuarios:** alumno, profesor y admin, con acceso a cada curso por email (invitación o compra).
-- **Aprendizaje:** ejercicios, intentos, progreso, evaluaciones (diagnóstico, test y examen) y material generado por la IA, que se guarda la primera vez y se reutiliza.
+- **Aprendizaje:** ejercicios, intentos, progreso, evaluaciones (test y examen; las del diagnóstico por preguntas quedan sin usar en el MVP) y material generado por la IA, que se guarda la primera vez y se reutiliza.
 - **Tutor IA:** conversaciones (caducan a los 90 días) y límite diario de consultas. Para H9 (tutor humano) hace falta una pequeña migración: marcar un mensaje como «pasado a un tutor humano» y guardar la respuesta del profesor (hoy un mensaje solo puede ser del alumno o del tutor IA).
 - **Foro (H10):** temas por módulo; una IA de decisión (Perplexity Decider V1.3 por OpenRouter, separada del tutor) valora las respuestas a una duda y el profesor da puntos y prevalece. Insignias, más adelante.
 
@@ -267,7 +269,7 @@ El revisor es necesario en producción por dos motivos: con 400 vídeos el tutor
 | PWA mobile-first con portada pública, panel del alumno, Curso y Módulo, y ruta sugerida | Es el recorrido de la demo, que se hará desde el teléfono |
 | Catálogo de 4 módulos y 12 vídeos, cargado en la BBDD con el seed (desde `catalog.json`). Los otros 5 cursos del seed son **solo de escaparate** en la portada, sin contenido | Condición del reto: el catálogo se da por cargado |
 | **Login simulado** con usuarios de demo de cada rol | Permite enseñar el acceso al curso y la vista del profesor sin montar la autenticación real |
-| Diagnóstico inicial y ruta personal por etiquetas (H6) | Responde a «los itinerarios son iguales para todos» y es el centro de la demo |
+| Diagnóstico inicial por intereses y ruta personal (H6) | Responde a «los itinerarios son iguales para todos» y es el centro de la demo |
 | **Compra simulada:** Apuntarse → login → pago de prueba → matrícula → acceso | Enseña el circuito completo sin depender de Stripe |
 | Tutor del módulo: dudas, resumen y tarjetas | Es el núcleo de la propuesta de IA |
 | Pasar una duda a un tutor humano y responderla desde el Radar (H9) | Responde a «prometemos un acompañamiento que no damos»: la IA filtra lo frecuente y el humano llega a quien lo necesita |
@@ -280,6 +282,7 @@ El revisor es necesario en producción por dos motivos: con 400 vídeos el tutor
 | Queda fuera | Por qué |
 |---|---|
 | Insignias del foro y exámenes con nota | Las tablas quedan creadas; las pantallas no caben en 4 horas (el foro sí entra: H10) |
+| Diagnóstico de conocimientos por preguntas y estado «dominado» (decidido el 30/11) | Con el test del módulo y la ruta por intereses no hace falta: quien ya sabe un módulo aprueba su test y lo completa. El servidor del diagnóstico rápido por módulo (#6) queda hecho, sin pantalla |
 | Iniciar sesión con Apple | Exige una cuenta de pago de Apple Developer |
 | Notificaciones push y repaso espaciado | Encaja como evolución, pero no cabe en 4 horas |
 | Integración con la plataforma actual | Sin API. Lo dejamos preparado con eventos xAPI |
@@ -292,7 +295,7 @@ El revisor es necesario en producción por dos motivos: con 400 vídeos el tutor
 
 1. El alumno entra en la portada y ve los cursos.
 2. Elige *Introducción al desarrollo web* → **Apuntarse** → login y pago simulados.
-3. Hace el **diagnóstico inicial**: HTML sale como dominado y su ruta empieza por CSS.
+3. Hace el **diagnóstico inicial**: en «Personaliza tu ruta» marca HTML como «Ya lo sé» y CSS como «Me interesa mucho», y su ruta empieza por CSS.
 4. Entra en CSS, ve un vídeo y **pregunta al tutor**, que responde citando el minuto. Una duda que no le basta la **pasa a un tutor humano**.
 5. Consulta el **material** del módulo (resumen o tarjetas).
 6. Hace los **ejercicios de verificación**, falla uno y la corrección le lleva al minuto exacto del vídeo.

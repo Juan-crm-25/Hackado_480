@@ -446,3 +446,28 @@ Para desarrollar el tutor se escribieron **transcripciones de prueba del módulo
 
 - El tutor de los demás cursos (servicio y chat leen el curso de la demo).
 - Para ver los tests con avatar en local hay que generar los ejercicios (`npm run generar:ejercicios`) y aprobarlos.
+
+## Trabajo de Sergio — Lunes 30/11/2026: diagnóstico por intereses y sin «dominado»
+
+### Qué hicimos
+
+| Tema | Qué hace |
+|---|---|
+| Documentación del diagnóstico | El SPEC (flujo, respuesta a los problemas, H6, alcance y recorrido de la demo), `docs/arquitectura.md` y los README de `evaluaciones` y `matriculas` cuentan el diagnóstico inicial como **«Personaliza tu ruta»** (por intereses) y dejan fuera del MVP el diagnóstico por preguntas y el estado «dominado». Nueva decisión 9 en `docs/decisiones.md` |
+| Datos de partida de Lucía | Sin Maquetación «dominado»: empieza con HTML completado y CSS en curso. Cambiado en `progresoDemo` (con sus tests) y en Neon |
+| Neon (con Héctor) | Corregidos dos textos del material de especificidad (el `1 1 1` es ID + clase + etiqueta) y dos enunciados (el ejercicio 0-0-1 contra 0-1-0 y la pregunta de examen cortada). Lanzada la actividad simulada del Radar (`db:seed:actividad`) |
+
+### Decisiones tomadas
+
+| Decisión | Por qué |
+|---|---|
+| Diagnóstico inicial por intereses, sin «dominado» (decisión 9) | Quien ya sabe un módulo aprueba su test y lo completa en un par de minutos; 3 preguntas no demuestran que lo sepa |
+| Se queda el código del diagnóstico rápido (#6), sin pantalla | No gastar tiempo el día de la demo y poder recuperarlo |
+| Las respuestas cortas siguen sin aceptar plurales en la demo | Se usa la chuleta; aceptar variantes es un siguiente paso |
+
+### Pendiente
+
+- Respuestas cortas que acepten plurales y variantes.
+- El tutor dice «fuera del temario» si se le pregunta «¿qué es CSS?» en el módulo de CSS (se explica en el vídeo de HTML): propuesta de un botón «Ir al módulo» en esa respuesta.
+- La transcripción de v04 dice «0 10» e «ideas» en vez de «0 1 0» e «IDs» (lo repite el tutor).
+- El examen de Maquetación responsive se quedó sin preguntas al generarlo (`Preguntas de examen insuficientes`).
