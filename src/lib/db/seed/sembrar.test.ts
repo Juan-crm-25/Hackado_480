@@ -49,7 +49,7 @@ describe.skipIf(!hayBd)("sembrar (con BBDD real)", () => {
       matricula: 38,
       progreso: 2, // Lucía: HTML completado y CSS en curso (sin dominados, decisión 9)
       plantilla_ejercicio: 4,
-      ejercicio: 18, // matemáticas básicas: 12 del test de sus 2 módulos y 1 debajo de cada uno de sus 6 vídeos
+      ejercicio: 28, // matemáticas básicas: 12 del test de sus 2 módulos, 1 debajo de cada uno de sus 6 vídeos y 10 del examen final
       curso_imagen: 7,
       tema_foro: 6,
       comentario_foro: 26,
@@ -100,14 +100,15 @@ describe.skipIf(!hayBd)("sembrar (con BBDD real)", () => {
     expect(fragmentos.every((f, i) => i === 0 || f.inicio > fragmentos[i - 1].inicio)).toBe(true);
   });
 
-  it("siembra los ejercicios de matemáticas aprobados: el test de cada módulo y una pregunta debajo de cada vídeo", async () => {
+  it("siembra los ejercicios de matemáticas aprobados: el test de cada módulo, una pregunta debajo de cada vídeo y el examen final", async () => {
     const filas = await bd.db
       .select({ modulo: modulo.slug, concepto: concepto.slug, clase: clase.slug, uso: ejercicio.uso, estado: ejercicio.estado, tipo: ejercicio.tipo })
       .from(ejercicio)
       .innerJoin(modulo, eq(modulo.id, ejercicio.moduloId))
       .innerJoin(concepto, eq(concepto.id, ejercicio.conceptoId))
       .innerJoin(clase, eq(clase.id, ejercicio.claseId));
-    expect(filas).toHaveLength(18);
+    expect(filas).toHaveLength(28);
+    expect(filas.filter((f) => f.uso === "examen")).toHaveLength(10);
     expect(filas.every((f) => f.estado === "aprobado")).toBe(true);
     const delTest = filas.filter((f) => f.uso === "modulo");
     expect(delTest.filter((f) => f.modulo === "mat1-sumas-restas")).toHaveLength(6);
@@ -124,7 +125,7 @@ describe.skipIf(!hayBd)("sembrar (con BBDD real)", () => {
     const cuentasAntes = await bd.db.select().from(cuenta).orderBy(cuenta.id);
     const comentariosAntes = await bd.db.select().from(comentarioForo).orderBy(comentarioForo.id);
     const recuento = await sembrar(bd.db);
-    expect(recuento).toMatchObject({ curso: 7, modulo: 20, usuario: 13, cuenta: 12, matricula: 38, clase: 18, documento: 12, progreso: 2, curso_imagen: 7, ejercicio: 18 });
+    expect(recuento).toMatchObject({ curso: 7, modulo: 20, usuario: 13, cuenta: 12, matricula: 38, clase: 18, documento: 12, progreso: 2, curso_imagen: 7, ejercicio: 28 });
     // El foro no se duplica: un tema que ya existe (mismo módulo y título) no vuelve a crear sus comentarios ni sus puntos.
     expect(recuento).toMatchObject({ tema_foro: 6, comentario_foro: 26, punto_foro: 2 });
     expect(await bd.db.select().from(comentarioForo).orderBy(comentarioForo.id)).toEqual(comentariosAntes);

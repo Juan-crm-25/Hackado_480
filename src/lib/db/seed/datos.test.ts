@@ -5,6 +5,7 @@ import m2Css from "../../../../data/ejemplos-profesor/m2-css.json";
 import m3Responsive from "../../../../data/ejemplos-profesor/m3-responsive.json";
 import m4Javascript from "../../../../data/ejemplos-profesor/m4-javascript.json";
 import { alumnosDemo } from "../../datos-prueba";
+import { PREGUNTAS_EXAMEN } from "../../examen";
 import { PREGUNTAS_MAXIMAS, PREGUNTAS_MINIMAS } from "../../test-modulo";
 import type { Catalogo, PlantillaEjercicios } from "../../types";
 import {
@@ -206,6 +207,16 @@ describe("ejercicios de matemáticas del seed", () => {
       }
     }
     expect(EJERCICIOS_SEED.filter((e) => e.uso === "video")).toHaveLength(6);
+  });
+
+  it("examen final: 5 preguntas fáciles por módulo (uso «examen»), que llenan las PREGUNTAS_EXAMEN y tocan todos los conceptos", () => {
+    const delExamen = EJERCICIOS_SEED.filter((e) => e.uso === "examen");
+    expect(delExamen).toHaveLength(PREGUNTAS_EXAMEN);
+    for (const m of mates.modulos) {
+      const delModulo = delExamen.filter((e) => e.moduloSlug === m.slug);
+      expect(delModulo).toHaveLength(5);
+      expect(new Set(delModulo.map((e) => e.conceptoSlug))).toEqual(new Set(m.conceptos.map((c) => c.slug)));
+    }
   });
 
   it("cada ejercicio apunta a un concepto y una clase de su módulo, con un segundo dentro del vídeo", () => {

@@ -361,10 +361,11 @@ export function construirPlantillas(catalogo: CatalogoSeed, plantillas: Plantill
 
 /**
  * Ejercicio del banco del seed (tabla `ejercicio`), con el módulo, el concepto y la clase por su clave natural.
- * Se siembran ya aprobados: `uso = modulo` son las del test del módulo, y `uso = video`, la pregunta de debajo de cada vídeo.
+ * Se siembran ya aprobados: `uso = modulo` son las del test del módulo, `uso = video`, la pregunta de debajo de cada
+ * vídeo, y `uso = examen`, las del examen final del curso (src/server/examen).
  */
 export interface EjercicioSeed {
-  uso: "modulo" | "video";
+  uso: "modulo" | "video" | "examen";
   cursoSlug: string;
   moduloSlug: string;
   conceptoSlug: string;
@@ -382,10 +383,13 @@ const SUMAS = { uso: "modulo" as const, cursoSlug: MATES, moduloSlug: "mat1-suma
 const MULTI = { uso: "modulo" as const, cursoSlug: MATES, moduloSlug: "mat2-multiplicacion-division", segundoReferencia: 0 };
 const VIDEO_SUMAS = { ...SUMAS, uso: "video" as const };
 const VIDEO_MULTI = { ...MULTI, uso: "video" as const };
+const EXAMEN_SUMAS = { ...SUMAS, uso: "examen" as const };
+const EXAMEN_MULTI = { ...MULTI, uso: "examen" as const };
 
 /**
  * Matemáticas básicas: el banco del test de cada módulo (6 preguntas fáciles por módulo, 2 por concepto; el test
- * necesita al menos PREGUNTAS_MINIMAS) y una pregunta debajo de cada vídeo, que desbloquea el siguiente.
+ * necesita al menos PREGUNTAS_MINIMAS), una pregunta debajo de cada vídeo, que desbloquea el siguiente, y las 10 del
+ * examen final fácil (5 por módulo), que se abre al completar los dos módulos y da el certificado.
  * Solo test y respuesta corta: se corrigen sin IA ni consultas.
  */
 export const EJERCICIOS_SEED: EjercicioSeed[] = [
@@ -473,6 +477,45 @@ export const EJERCICIOS_SEED: EjercicioSeed[] = [
     tipo: "respuesta_corta",
     enunciado: "Repartes 8 cromos entre 2 amigos, a partes iguales. ¿Cuántos recibe cada uno? Escribe solo el número.",
     solucion: "4",
+  },
+  // ── Examen final: 5 por módulo ──
+  { ...EXAMEN_SUMAS, conceptoSlug: "mat-suma", claseSlug: "mat-v01", tipo: "test", enunciado: "¿Cuánto es 6 + 3?", opciones: ["8", "9", "10"], solucion: 1 },
+  {
+    ...EXAMEN_SUMAS,
+    conceptoSlug: "mat-suma",
+    claseSlug: "mat-v01",
+    tipo: "respuesta_corta",
+    enunciado: "En una clase hay 10 niños y 10 niñas. ¿Cuántos alumnos hay en total? Escribe solo el número.",
+    solucion: "20",
+  },
+  { ...EXAMEN_SUMAS, conceptoSlug: "mat-resta", claseSlug: "mat-v02", tipo: "test", enunciado: "¿Cuánto es 8 − 5?", opciones: ["2", "3", "13"], solucion: 1 },
+  {
+    ...EXAMEN_SUMAS,
+    conceptoSlug: "mat-resta",
+    claseSlug: "mat-v02",
+    tipo: "respuesta_corta",
+    enunciado: "Tienes 15 € y gastas 5 €. ¿Cuántos euros te quedan? Escribe solo el número.",
+    solucion: "10",
+  },
+  { ...EXAMEN_SUMAS, conceptoSlug: "mat-llevadas", claseSlug: "mat-v03", tipo: "test", enunciado: "¿Cuánto es 19 + 6?", opciones: ["24", "25", "115"], solucion: 1 },
+  { ...EXAMEN_MULTI, conceptoSlug: "mat-tablas", claseSlug: "mat-v04", tipo: "test", enunciado: "¿Cuánto es 4 × 2?", opciones: ["6", "8", "42"], solucion: 1 },
+  {
+    ...EXAMEN_MULTI,
+    conceptoSlug: "mat-tablas",
+    claseSlug: "mat-v04",
+    tipo: "respuesta_corta",
+    enunciado: "¿Cuánto es 3 × 3? Escribe solo el número.",
+    solucion: "9",
+  },
+  { ...EXAMEN_MULTI, conceptoSlug: "mat-multiplicar", claseSlug: "mat-v05", tipo: "test", enunciado: "¿Cuánto es 11 × 2?", opciones: ["13", "22", "112"], solucion: 1 },
+  { ...EXAMEN_MULTI, conceptoSlug: "mat-dividir", claseSlug: "mat-v06", tipo: "test", enunciado: "¿Cuánto es 10 ÷ 2?", opciones: ["5", "8", "20"], solucion: 0 },
+  {
+    ...EXAMEN_MULTI,
+    conceptoSlug: "mat-dividir",
+    claseSlug: "mat-v06",
+    tipo: "respuesta_corta",
+    enunciado: "Al dividir 9 entre 4, ¿cuánto sobra (el resto)? Escribe solo el número.",
+    solucion: "1",
   },
 ];
 
