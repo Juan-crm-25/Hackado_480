@@ -1,4 +1,4 @@
-import { GraduationCap, House, LogOut, Mail, Radar, User } from "lucide-react";
+import { BadgeCheck, GraduationCap, House, LogOut, Mail, Radar, User } from "lucide-react";
 import type { ComponentType } from "react";
 import { IconoTutor } from "@/components/tutor/avatar-marca";
 
@@ -32,6 +32,17 @@ export const destinosSecundarios = [
   { id: "contacto", etiqueta: "Contáctanos", icono: Mail, href: "/contacto" },
   { id: "cerrar-sesion", etiqueta: "Cerrar sesión", icono: LogOut },
 ] as const satisfies readonly Destino[];
+
+/**
+ * Consultar un certificado por su código (/verificar): página PÚBLICA, también sin sesión. En web es un botón de la
+ * barra superior y en móvil está en el menú «Más» (no en la barra lateral, para no repetirlo en web).
+ */
+export const consultarCertificado = {
+  id: "certificados",
+  etiqueta: "Consultar certificado",
+  icono: BadgeCheck,
+  href: "/verificar",
+} as const satisfies Destino & { href: string };
 
 /** Rol de quien navega (`null`: visitante). Coincide con `usuario.rol` de la BBDD. */
 export type RolNavegacion = "alumno" | "profesor" | "admin" | null;

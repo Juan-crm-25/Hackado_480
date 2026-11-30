@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { BotonCerrarSesion } from "./cerrar-sesion";
 import { BotonCreditos } from "./creditos";
 import { BotonInstalar } from "@/components/pwa/boton-instalar";
-import { type Destino, destinosSecundariosPara, esDestinoActivo, type RolNavegacion } from "./destinos";
+import { consultarCertificado, type Destino, destinosSecundariosPara, esDestinoActivo, type RolNavegacion } from "./destinos";
 
 const CLASE_ITEM =
   "flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-base font-medium transition-colors duration-150 ease-in-out outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring";
@@ -50,15 +50,20 @@ function ItemSecundario({
   );
 }
 
-/** Destinos secundarios del menú «Más» (en web están al pie de la barra lateral). */
+/**
+ * Destinos secundarios del menú «Más» (en web están al pie de la barra lateral). Con `conConsultarCertificado`
+ * (solo el menú «Más» del móvil) añade «Consultar certificado», que en web está en la barra superior.
+ */
 export function ListaSecundarios({
   pathname,
   onElegir,
   rol = null,
+  conConsultarCertificado = false,
 }: {
   pathname: string | null;
   onElegir?: () => void;
   rol?: RolNavegacion;
+  conConsultarCertificado?: boolean;
 }) {
   return (
     <ul className="flex flex-col gap-1 px-2 pb-4">
@@ -66,6 +71,11 @@ export function ListaSecundarios({
       <li className="empty:hidden">
         <BotonInstalar className={CLASE_ITEM} />
       </li>
+      {conConsultarCertificado && (
+        <li>
+          <ItemSecundario destino={consultarCertificado} pathname={pathname} onElegir={onElegir} />
+        </li>
+      )}
       {destinosSecundariosPara(rol).map((d) => (
         // Sin sesión, «Cerrar sesión» guarda su hueco (no salta nada) pero no se ve ni se puede pulsar.
         <li key={d.id} className={cn(d.id === "cerrar-sesion" && !rol && "invisible")}>
@@ -91,9 +101,9 @@ export function MenuMas({ pathname, className, rol = null }: { pathname: string 
       <SheetContent side="bottom">
         <SheetHeader>
           <SheetTitle>Más</SheetTitle>
-          <SheetDescription className="sr-only">Perfil, contacto y cierre de sesión</SheetDescription>
+          <SheetDescription className="sr-only">Consultar un certificado, perfil, contacto y cierre de sesión</SheetDescription>
         </SheetHeader>
-        <ListaSecundarios pathname={pathname} rol={rol} onElegir={() => setAbierto(false)} />
+        <ListaSecundarios pathname={pathname} rol={rol} conConsultarCertificado onElegir={() => setAbierto(false)} />
       </SheetContent>
     </Sheet>
   );

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AccionesCertificado } from "@/components/certificados/acciones-certificado";
 import { TarjetaCertificado } from "@/components/certificados/tarjeta-certificado";
 import { EstadoCargando, EstadoError, EstadoVacio } from "@/components/estado";
+import { buttonVariants } from "@/components/ui/button";
 import { ErrorApp } from "@/server/compartido/errores";
 import { verificarCertificado, type CertificadoVerificado } from "@/server/certificados/servicio";
 
@@ -43,7 +44,17 @@ async function Certificado({ params }: { params: PageProps<"/verificar/[id]">["p
   const resultado = await comprobar(id);
 
   if (resultado.estado === "no-existe") {
-    return <EstadoVacio>No existe ningún certificado con este código. Revisa que el enlace esté completo.</EstadoVacio>;
+    return (
+      <EstadoVacio
+        acciones={
+          <Link href="/verificar" className={buttonVariants({ variant: "outline" })}>
+            Consultar otro código
+          </Link>
+        }
+      >
+        No existe ningún certificado con este código. Revisa que el enlace esté completo.
+      </EstadoVacio>
+    );
   }
   if (resultado.estado === "error") {
     return <EstadoError>No se ha podido comprobar el certificado. Inténtalo de nuevo en un momento.</EstadoError>;
@@ -68,6 +79,13 @@ async function Certificado({ params }: { params: PageProps<"/verificar/[id]">["p
               /api/certificados/clave-publica
             </Link>
             . Lo firmado es el JSON <code className="font-mono">{"{v, emisor, id, nombre, curso, emitido}"}</code> en ese orden.
+          </p>
+          <p>
+            ¿Tienes el código de otro certificado?{" "}
+            <Link href="/verificar" className="rounded-sm font-medium text-foreground underline underline-offset-4">
+              Consúltalo aquí
+            </Link>
+            .
           </p>
         </div>
       </details>
