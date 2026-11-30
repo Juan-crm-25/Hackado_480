@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sembrar } from "@/lib/db/seed/sembrar";
 import { bdPruebasDisponible, crearBdPrueba, type BdPrueba } from "@/lib/db/test-utils";
-import { leerCursoPrincipal, leerCursoPublicado, leerCursosPublicados } from "./repositorio";
+import { leerCursoPrincipal, leerCursoPublicado, leerCursosPublicados, leerModuloPorSlug } from "./repositorio";
+import { cargarCursoDelModulo } from "./servicio";
 
 const hayBd = await bdPruebasDisponible();
 
@@ -48,15 +49,35 @@ describe.skipIf(!hayBd)("repositorio del catálogo (con BBDD real)", () => {
     expect((await leerCursoPrincipal(bd.db))!.id).toBe("desarrollo-web");
   });
 
+  it("encuentra un módulo por su slug en cualquier curso, con el id de la BBDD y el slug de su curso", async () => {
+    const mates = await leerModuloPorSlug("mat1-sumas-restas", bd.db);
+    expect(mates).toMatchObject({ slug: "mat1-sumas-restas", cursoSlug: "matematicas-basicas" });
+    expect(mates!.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await leerModuloPorSlug("m2-css", bd.db)).toMatchObject({ slug: "m2-css", cursoSlug: "desarrollo-web" });
+    expect(await leerModuloPorSlug("no-existe", bd.db)).toBeNull();
+  });
+
+  it("cargarCursoDelModulo: el curso entero del módulo (con sus vídeos) y el módulo; no-encontrado si no existe", async () => {
+    const r = await cargarCursoDelModulo("mat2-multiplicacion-division", () => bd.db);
+    expect(r.estado).toBe("ok");
+    if (r.estado !== "ok") return;
+    expect(r.curso.id).toBe("matematicas-basicas");
+    expect(r.modulo.id).toBe("mat2-multiplicacion-division");
+    expect(r.modulo.clases.map((c) => c.id)).toEqual(["mat-v04", "mat-v05", "mat-v06"]);
+    expect(r.modulo.clases[0].youtubeId).toBe("-500nVx-rZA");
+    expect((await cargarCursoDelModulo("m1-html", () => bd.db)).estado).toBe("ok");
+    expect(await cargarCursoDelModulo("no-existe", () => bd.db)).toEqual({ estado: "no-encontrado" });
+  });
+
   it("lee cualquier curso por su slug, con sus módulos", async () => {
     const python = await leerCursoPrincipal(bd.db, "python-desde-cero");
     expect(python!.id).toBe("python-desde-cero");
     expect(python!.modulos).toHaveLength(3);
   });
 
-  it("lista los 6 cursos publicados con categoría, precio, módulos y estudiantes reales", async () => {
+  it("lista los 7 cursos publicados con categoría, precio, módulos y estudiantes reales", async () => {
     const cursos = await leerCursosPublicados(bd.db);
-    expect(cursos).toHaveLength(6);
+    expect(cursos).toHaveLength(7);
     const porSlug = Object.fromEntries(cursos.map((c) => [c.slug, c]));
     expect(porSlug["desarrollo-web"]).toMatchObject({
       titulo: "Introducción al desarrollo web",
@@ -70,6 +91,13 @@ describe.skipIf(!hayBd)("repositorio del catálogo (con BBDD real)", () => {
     expect(porSlug["cocina-mediterranea-saludable"]).toMatchObject({ numModulos: 2, numAlumnos: 6 });
     expect(porSlug["costura-para-principiantes"]).toMatchObject({ numAlumnos: 2, precioCentimos: 0 });
     expect(porSlug["oposiciones-auxiliar-administrativo"]).toMatchObject({ numAlumnos: 3 });
+    expect(porSlug["matematicas-basicas"]).toMatchObject({
+      categoria: { slug: "matematicas", nombre: "Matemáticas" },
+      numModulos: 2,
+      numAlumnos: 4,
+      precioCentimos: 0,
+    });
+    expect(porSlug["matematicas-basicas"].bannerUrl).toBe("/banners/matematicas-basicas.webp");
     expect(cursos.every((c) => c.descripcion.length > 0)).toBe(true);
     // Banner de cada curso (curso_imagen, uso «banner»), para las tarjetas.
     expect(porSlug["python-desde-cero"].bannerUrl).toBe("/banners/python-desde-cero.webp");

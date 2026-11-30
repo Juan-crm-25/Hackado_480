@@ -1,7 +1,7 @@
 import "server-only";
 import type { CursoCatalogo, CursoPublico, CursoResumen, ModuloCatalogo } from "@/lib/catalogo-bd";
 import { getDb, type Db } from "@/lib/db/client";
-import { leerCursoPrincipal, leerCursoPublicado, leerCursosPublicados } from "./repositorio";
+import { leerCursoPrincipal, leerCursoPublicado, leerCursosPublicados, leerModuloPorSlug } from "./repositorio";
 
 export type ResultadoCurso = { estado: "ok"; curso: CursoCatalogo } | { estado: "vacio" } | { estado: "error" };
 
@@ -32,6 +32,28 @@ export async function cargarCursoPorSlug(slug: string, obtenerDb: () => Db = get
     return curso?.id === slug ? { estado: "ok", curso } : { estado: "no-encontrado" };
   } catch (error) {
     console.error("[catalogo] No se pudo leer el curso de la BBDD:", error);
+    return { estado: "error" };
+  }
+}
+
+export type ResultadoCursoDelModulo =
+  | { estado: "ok"; curso: CursoCatalogo; modulo: ModuloCatalogo }
+  | { estado: "no-encontrado" }
+  | { estado: "error" };
+
+/**
+ * El curso entero (módulos, conceptos y vídeos) al que pertenece un módulo, y ese módulo, para las pantallas
+ * de módulo y de test, que solo tienen el slug del módulo en la URL. Vale para cualquier curso. Nunca lanza.
+ */
+export async function cargarCursoDelModulo(moduloSlug: string, obtenerDb: () => Db = getDb): Promise<ResultadoCursoDelModulo> {
+  try {
+    const db = obtenerDb();
+    const ubicacion = await leerModuloPorSlug(moduloSlug, db);
+    const curso = ubicacion ? await leerCursoPrincipal(db, ubicacion.cursoSlug) : null;
+    const modulo = curso?.id === ubicacion?.cursoSlug ? curso?.modulos.find((m) => m.id === moduloSlug) : undefined;
+    return curso && modulo ? { estado: "ok", curso, modulo } : { estado: "no-encontrado" };
+  } catch (error) {
+    console.error("[catalogo] No se pudo leer el módulo de la BBDD:", error);
     return { estado: "error" };
   }
 }

@@ -12,8 +12,9 @@ import { TarjetaProfesor } from "@/components/profesor/tarjeta-profesor";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { profesorDelCurso } from "@/lib/demo/profesores";
+import { CURSO_DEMO_SLUG } from "@/lib/usuario-demo";
 import { cn } from "@/lib/utils";
-import { buscarModulo, cargarCursoPrincipal } from "@/server/catalogo/servicio";
+import { cargarCursoDelModulo } from "@/server/catalogo/servicio";
 
 /**
  * Pantalla «Módulo»: descripción, conceptos y vídeos de las clases (acordeón con «visto» y progreso), el test del módulo (#3),
@@ -29,7 +30,8 @@ export default function ModuloPage({ params }: PageProps<"/modulos/[id]">) {
       <Suspense
         fallback={
           <>
-            <CabeceraPantalla seccion="Módulo" titulo="Cargando…" compartir />
+            {/* Mientras carga aún no se sabe de qué curso es el módulo: «atrás» lleva a «Tus cursos». */}
+            <CabeceraPantalla seccion="Módulo" titulo="Cargando…" volver={VOLVER_A_TUS_CURSOS} compartir />
             <EstadoCargando className="px-4 py-6" texto="Cargando el módulo…" />
           </>
         }
@@ -39,6 +41,8 @@ export default function ModuloPage({ params }: PageProps<"/modulos/[id]">) {
     </main>
   );
 }
+
+const VOLVER_A_TUS_CURSOS = { href: "/dashboard", texto: "Tus cursos", etiqueta: "Volver a tus cursos" };
 
 /** Botones de «Material de repaso» y «Preguntar al tutor (IA)»: altura mínima de 44 px y texto en dos líneas si no cabe. */
 const accionModulo = "h-auto min-h-11 py-2 text-center whitespace-normal";
@@ -55,33 +59,28 @@ function AyudaBd() {
 async function ContenidoModulo({ params }: { params: PageProps<"/modulos/[id]">["params"] }) {
   await connection(); // el módulo se lee en cada petición, nunca durante el build
   const { id } = await params;
-  const resultado = await cargarCursoPrincipal();
+  // El módulo puede ser de cualquier curso: se busca por su slug y se carga su curso entero.
+  const resultado = await cargarCursoDelModulo(id);
 
-  if (resultado.estado !== "ok") {
+  if (resultado.estado === "no-encontrado") notFound();
+  if (resultado.estado === "error") {
     return (
       <>
         <CabeceraPantalla seccion="Módulo" titulo="Sin datos" compartir />
         <div className="px-4 py-6">
-          {resultado.estado === "error" ? (
-            <EstadoError>
-              No se ha podido cargar el módulo. <AyudaBd />
-            </EstadoError>
-          ) : (
-            <EstadoVacio>
-              Todavía no hay ningún curso. <AyudaBd />
-            </EstadoVacio>
-          )}
+          <EstadoError>
+            No se ha podido cargar el módulo. <AyudaBd />
+          </EstadoError>
         </div>
       </>
     );
   }
 
-  const modulo = buscarModulo(resultado.curso, id);
-  if (!modulo) notFound();
+  const { modulo } = resultado;
 
   return (
     <>
-      <CabeceraPantalla seccion="Módulo" titulo={modulo.titulo} compartir />
+      <CabeceraPantalla seccion="Módulo" titulo={modulo.titulo} cursoSlug={resultado.curso.id} compartir />
       <div className="flex flex-col gap-6 px-4 py-6">
         <div className="flex flex-col items-start gap-3">
           <p className="text-base text-muted-foreground">{modulo.descripcion}</p>
@@ -130,17 +129,20 @@ async function ContenidoModulo({ params }: { params: PageProps<"/modulos/[id]">[
           </Link>
         </section>
 
-        {/* Mismo peso para los dos («Ir al foro» es el único botón verde). Lado a lado también a 360 px: el texto baja de línea si no cabe. */}
-        <nav aria-label="Seguir con el módulo" className="grid grid-cols-2 gap-3">
-          <Link href={`/modulos/${modulo.id}/material`} className={cn(buttonVariants({ variant: "outline" }), accionModulo)}>
-            <BookOpen aria-hidden />
-            Material de repaso
-          </Link>
-          <Link href={`/modulos/${modulo.id}/tutor`} className={cn(buttonVariants({ variant: "outline" }), accionModulo)}>
-            <MessageCircle aria-hidden />
-            Preguntar al tutor (IA)
-          </Link>
-        </nav>
+        {/* Mismo peso para los dos («Ir al foro» es el único botón verde). Lado a lado también a 360 px: el texto baja de línea si no cabe.
+            Material y tutor solo existen, por ahora, en el curso de la demo: en los demás no se enlazan, para no dar un 404. */}
+        {resultado.curso.id === CURSO_DEMO_SLUG && (
+          <nav aria-label="Seguir con el módulo" className="grid grid-cols-2 gap-3">
+            <Link href={`/modulos/${modulo.id}/material`} className={cn(buttonVariants({ variant: "outline" }), accionModulo)}>
+              <BookOpen aria-hidden />
+              Material de repaso
+            </Link>
+            <Link href={`/modulos/${modulo.id}/tutor`} className={cn(buttonVariants({ variant: "outline" }), accionModulo)}>
+              <MessageCircle aria-hidden />
+              Preguntar al tutor (IA)
+            </Link>
+          </nav>
+        )}
 
         <TarjetaProfesor profesor={profesorDelCurso(resultado.curso.id)} />
 

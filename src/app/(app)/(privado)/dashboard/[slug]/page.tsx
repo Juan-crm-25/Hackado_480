@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { estadoDeModulo, etiquetaEstado, moduloParaSeguir } from "@/lib/estado-modulos";
 import { aplicarOrden } from "@/lib/ruta";
-import { CURSO_DEMO_SLUG } from "@/lib/usuario-demo";
 import { requerirUsuarioActual } from "@/server/auth/usuario-actual";
 import { cargarCursoPorSlug } from "@/server/catalogo/servicio";
 import { cargarAvanceDelCurso, tieneElCurso } from "@/server/matriculas/servicio";
@@ -71,8 +70,8 @@ async function ContenidoCurso({ params }: { params: PageProps<"/dashboard/[slug]
   }
 
   const { curso } = resultado;
-  // Solo el curso de demo tiene pantallas de módulo (vídeos, material y tutor); el resto, «Contenido próximamente».
-  const disponible = curso.id === CURSO_DEMO_SLUG;
+  // Solo los cursos con vídeos tienen pantallas de módulo (vídeos y test); el resto, «Contenido próximamente».
+  const disponible = curso.modulos.some((m) => m.clases.length > 0);
   const avance = await cargarAvanceDelCurso(usuario.id, curso.id);
   const modulos = aplicarOrden(curso.modulos, avance.orden);
   const progreso = avance.progreso;

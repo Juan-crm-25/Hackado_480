@@ -80,6 +80,28 @@ export async function leerCursoPrincipal(db: Db = getDb(), slug: string = CURSO_
 }
 
 /** Columnas del resumen de un curso. Los recuentos son subconsultas en la misma consulta (sin N+1). */
+/** Un módulo en la BBDD: su id, su slug y el slug de su curso. */
+export interface UbicacionModulo {
+  id: string;
+  slug: string;
+  cursoSlug: string;
+}
+
+/**
+ * Módulo por su slug ("m2-css", "mat1-sumas-restas"), en el curso que sea. El slug solo es único dentro de un curso:
+ * si se repitiera, gana el del curso de la demo y luego el del curso más antiguo. null si no existe.
+ */
+export async function leerModuloPorSlug(slug: string, db: Db = getDb()): Promise<UbicacionModulo | null> {
+  const [fila] = await db
+    .select({ id: modulo.id, slug: modulo.slug, cursoSlug: curso.slug })
+    .from(modulo)
+    .innerJoin(curso, eq(curso.id, modulo.cursoId))
+    .where(eq(modulo.slug, slug))
+    .orderBy(desc(sql`${curso.slug} = ${CURSO_DEMO_SLUG}`), asc(curso.creado))
+    .limit(1);
+  return fila ?? null;
+}
+
 /** Primer banner del curso (curso_imagen, uso «banner»), o null. Lo comparten el catálogo y «Tus cursos». */
 export const bannerDelCurso = sql<string | null>`(
   select ${cursoImagen.url} from ${cursoImagen}

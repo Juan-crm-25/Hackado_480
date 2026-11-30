@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CursoCatalogo } from "@/lib/catalogo-bd";
 import type { Db } from "@/lib/db/client";
-import { buscarModulo, cargarCursoPorSlug, cargarCursoPrincipal, cargarCursoPublico, cargarCursosPublicados } from "./servicio";
+import { buscarModulo, cargarCursoDelModulo, cargarCursoPorSlug, cargarCursoPrincipal, cargarCursoPublico, cargarCursosPublicados } from "./servicio";
 
 const curso: CursoCatalogo = {
   id: "intro",
@@ -61,6 +61,17 @@ describe("cargarCursosPublicados y cargarCursoPublico", () => {
     };
     expect(await cargarCursosPublicados(sinUrl)).toEqual({ estado: "error" });
     expect(aviso).toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+});
+
+describe("cargarCursoDelModulo", () => {
+  it("si la BBDD falla devuelve un error en lugar de romper la página", async () => {
+    const aviso = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sinUrl = () => {
+      throw new Error("Falta DATABASE_URL");
+    };
+    expect(await cargarCursoDelModulo("m1-html", sinUrl)).toEqual({ estado: "error" });
     aviso.mockRestore();
   });
 });

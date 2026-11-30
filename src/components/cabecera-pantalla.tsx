@@ -24,7 +24,7 @@ const REDES = [
 ];
 
 /**
- * Cabecera de las pantallas de un módulo: enlace para volver al curso (las pantallas de módulo son del curso de demo)
+ * Cabecera de las pantallas de un módulo: enlace para volver al curso del módulo (`cursoSlug`; por defecto, el de la demo)
  * a la izquierda, sección y título
  * centrados y, con `compartir`, botones de «compartir en redes» a la derecha.
  * Móvil (360 px): la flecha y las redes en la primera fila y el título centrado debajo, para que quepa;
@@ -36,10 +36,13 @@ export function CabeceraPantalla({
   compartir = false,
   volver,
   irA,
+  cursoSlug = CURSO_DEMO_SLUG,
 }: {
   seccion: string;
   titulo: string;
-  /** Enlace de la izquierda; por defecto, «Curso» al curso de la demo. */
+  /** Curso al que vuelve «Curso» (su panel del alumno). Por defecto, el de la demo. */
+  cursoSlug?: string;
+  /** Enlace de la izquierda; por defecto, «Curso» al curso `cursoSlug`. */
   volver?: { href: string; texto: string; etiqueta?: string };
   /** Enlace a la derecha (en lugar de las redes), p. ej. «Ir al curso» en el chat del tutor. */
   irA?: { href: string; texto: string };
@@ -49,7 +52,7 @@ export function CabeceraPantalla({
   return (
     <header className="grid grid-cols-2 items-center gap-x-1 gap-y-1 border-b px-2 py-2 md:grid-cols-[1fr_minmax(0,auto)_1fr]">
       <Link
-        href={volver?.href ?? enlaceCursoDelAlumno(CURSO_DEMO_SLUG)}
+        href={volver?.href ?? enlaceCursoDelAlumno(cursoSlug)}
         aria-label={volver?.etiqueta ?? "Volver al curso"}
         className="inline-flex min-h-11 shrink-0 items-center gap-1 justify-self-start rounded-sm px-2 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-in-out hover:text-foreground"
       >

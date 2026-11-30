@@ -2,26 +2,25 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { corregir as corregirConAgente, necesitaIA } from "@/lib/agentes/corrector";
 import { consultasRestantes, descontarConsultas } from "@/lib/ai/limite";
-import { getModulo } from "@/lib/catalogo";
 import { getDb, type Db } from "@/lib/db/client";
 import { NOTA_APROBADO, calcularNota, elegirPreguntas } from "@/lib/test-modulo";
 import type { EjercicioPublico, ResultadoPregunta, ResultadoTestModulo, ResultadoTestVideo, TestModulo, TestsVideos } from "@/lib/types";
-import { CURSO_DEMO_SLUG } from "@/lib/usuario-demo";
 import type { UsuarioSesion } from "../auth/roles";
 import { datosInvalidos, limiteSuperado, noEncontrado } from "../compartido/errores";
-import { buscarModulo } from "../matriculas/demo";
+import { leerModuloPorSlug } from "../catalogo/repositorio";
 import { requerirAccesoCurso } from "../matriculas/servicio";
 import type { DatosEntregaTestModulo, DatosTestVideo } from "./esquemas";
 import { guardarTestModulo, guardarTestVideo, leerBancoAprobado, type PreguntaDelBanco, type TestCorregido } from "./repositorio";
 
-/** El módulo de la demo por su slug, con su id en la BBDD, si el usuario tiene el curso (403 si no; 404 si no existe). */
+/**
+ * Un módulo por su slug, del curso que sea, con su id en la BBDD, si el usuario tiene ESE curso
+ * (403 si no; 404 si el módulo no existe).
+ */
 async function moduloConAcceso(usuario: UsuarioSesion, moduloSlug: string, db: Db) {
-  const modulo = getModulo(moduloSlug);
+  const modulo = await leerModuloPorSlug(moduloSlug, db);
   if (!modulo) throw noEncontrado(`No existe el módulo "${moduloSlug}"`);
-  await requerirAccesoCurso(usuario, CURSO_DEMO_SLUG, db);
-  const moduloBd = await buscarModulo(modulo.id, db);
-  if (!moduloBd) throw noEncontrado(`El módulo "${modulo.id}" no está en la base de datos`);
-  return { slug: modulo.id, id: moduloBd.id };
+  await requerirAccesoCurso(usuario, modulo.cursoSlug, db);
+  return { slug: modulo.slug, id: modulo.id };
 }
 
 /**

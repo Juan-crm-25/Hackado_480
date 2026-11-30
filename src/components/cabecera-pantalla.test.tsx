@@ -9,6 +9,12 @@ describe("CabeceraPantalla", () => {
     expect(html).not.toContain('href="/"');
   });
 
+  it("con «cursoSlug», «Curso» vuelve a ESE curso (p. ej. desde un módulo o un test de matemáticas)", () => {
+    const html = renderToStaticMarkup(<CabeceraPantalla seccion="Test del módulo" titulo="Sumas y restas" cursoSlug="matematicas-basicas" />);
+    expect(html).toContain('href="/dashboard/matematicas-basicas"');
+    expect(html).not.toContain("desarrollo-web");
+  });
+
   it("el título va centrado, en su propio bloque y no pegado a la flecha", () => {
     const html = renderToStaticMarkup(<CabeceraPantalla seccion="Módulo" titulo="CSS" />);
     expect(html).toMatch(/<div class="[^"]*text-center[^"]*"><p[^>]*>Módulo<\/p><h1[^>]*>CSS<\/h1><\/div>/);

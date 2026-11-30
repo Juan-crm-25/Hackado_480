@@ -5,8 +5,11 @@ import m2Css from "../../../../data/ejemplos-profesor/m2-css.json";
 import m3Responsive from "../../../../data/ejemplos-profesor/m3-responsive.json";
 import m4Javascript from "../../../../data/ejemplos-profesor/m4-javascript.json";
 import { alumnosDemo } from "../../datos-prueba";
+import { PREGUNTAS_MAXIMAS, PREGUNTAS_MINIMAS } from "../../test-modulo";
 import type { Catalogo, PlantillaEjercicios } from "../../types";
 import {
+  BANNERS_CURSO,
+  EJERCICIOS_SEED,
   comprobarDestino,
   construirCatalogo,
   construirTranscripciones,
@@ -87,29 +90,58 @@ describe("catálogo del seed", () => {
 describe("catálogo completo del seed", () => {
   const catalogos = construirCatalogos(catalogo as Catalogo);
 
-  it("son 6 cursos publicados: el de catalog.json el primero y 5 más de otras categorías", () => {
-    expect(catalogos).toHaveLength(6);
+  it("son 7 cursos publicados: el de catalog.json el primero y 6 más de otras categorías", () => {
+    expect(catalogos).toHaveLength(7);
     expect(catalogos[0]).toEqual(construirCatalogo(catalogo as Catalogo));
     expect(catalogos.every((c) => c.curso.publicado)).toBe(true);
     const slugs = catalogos.map((c) => c.curso.slug);
-    expect(new Set(slugs).size).toBe(6);
+    expect(new Set(slugs).size).toBe(7);
     expect(new Set(catalogos.map((c) => c.categoria.slug))).toEqual(
-      new Set(["programacion", "ia", "cocina", "costura", "oposiciones"]),
+      new Set(["programacion", "ia", "cocina", "costura", "oposiciones", "matematicas"]),
     );
   });
 
-  it("los cursos nuevos tienen descripción, precio válido y 2–3 módulos descritos, sin clases inventadas", () => {
+  it("los cursos nuevos tienen descripción, precio válido y 2–3 módulos descritos; solo matemáticas tiene clases (vídeos reales)", () => {
     for (const { curso, modulos } of catalogos.slice(1)) {
       expect(curso.descripcion.length).toBeGreaterThan(0);
       expect(Number.isInteger(curso.precioCentimos) && curso.precioCentimos >= 0).toBe(true);
       expect(modulos.length).toBeGreaterThanOrEqual(2);
       expect(modulos.length).toBeLessThanOrEqual(3);
-      expect(modulos.every((m) => m.descripcion.length > 0 && m.clases.length === 0)).toBe(true);
+      expect(modulos.every((m) => m.descripcion.length > 0)).toBe(true);
       expect(modulos.map((m) => m.ordenSugerido)).toEqual(modulos.map((_, i) => i + 1));
+      if (curso.slug !== "matematicas-basicas") expect(modulos.every((m) => m.clases.length === 0)).toBe(true);
     }
     const gratis = catalogos.slice(1).filter((c) => c.curso.precioCentimos === 0);
     expect(gratis.length).toBeGreaterThanOrEqual(1);
     expect(gratis.length).toBeLessThanOrEqual(2);
+  });
+
+  it("matemáticas básicas: gratis, con un módulo de sumas y restas y otro de multiplicación y división, con sus conceptos", () => {
+    const mates = catalogos.find((c) => c.curso.slug === "matematicas-basicas");
+    expect(mates).toBeDefined();
+    expect(mates!.categoria).toEqual({ slug: "matematicas", nombre: "Matemáticas" });
+    expect(mates!.curso.precioCentimos).toBe(0);
+    expect(mates!.modulos.map((m) => m.slug)).toEqual(["mat1-sumas-restas", "mat2-multiplicacion-division"]);
+    expect(mates!.modulos.every((m) => m.conceptos.length === 3)).toBe(true);
+    const conceptos = mates!.modulos.flatMap((m) => m.conceptos.map((c) => c.slug));
+    expect(new Set(conceptos).size).toBe(conceptos.length);
+    expect(BANNERS_CURSO["matematicas-basicas"]).toBe("/banners/matematicas-basicas.webp");
+  });
+
+  it("matemáticas básicas tiene un vídeo de YouTube por concepto, en orden y con su duración", () => {
+    const mates = catalogos.find((c) => c.curso.slug === "matematicas-basicas")!;
+    for (const m of mates.modulos) {
+      expect(m.clases).toHaveLength(m.conceptos.length);
+      expect(m.clases.map((c) => c.orden)).toEqual(m.clases.map((_, i) => i + 1));
+      for (const c of m.clases) {
+        expect(c.videoUrl).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+        expect(c.duracionSegundos).toBeGreaterThan(0);
+        expect(c.titulo.length).toBeGreaterThan(0);
+      }
+    }
+    // El slug de clase es la clave natural en las URLs: no puede chocar con los del curso de la demo (v01…v12).
+    const slugs = catalogos.flatMap((c) => c.modulos.flatMap((m) => m.clases.map((cl) => cl.slug)));
+    expect(new Set(slugs).size).toBe(slugs.length);
   });
 
   it("una misma categoría tiene siempre el mismo nombre", () => {
@@ -141,9 +173,66 @@ describe("matrículas del seed", () => {
     expect(cuentas.every((n) => n > 0)).toBe(true);
   });
 
+  it("Lucía (la alumna de la demo) tiene el curso de matemáticas para poder entrar en él", () => {
+    expect(alumnosDe("matematicas-basicas")).toContain("lucia@demo.test");
+  });
+
   it("no repite matrícula (curso, email)", () => {
     const claves = matriculas.map((m) => `${m.cursoSlug}|${m.email}`);
     expect(new Set(claves).size).toBe(claves.length);
+  });
+});
+
+describe("ejercicios de matemáticas del seed", () => {
+  const mates = construirCatalogos(catalogo as Catalogo).find((c) => c.curso.slug === "matematicas-basicas")!;
+
+  it("cada módulo tiene banco para su test (al menos PREGUNTAS_MINIMAS) y pregunta por todos sus conceptos", () => {
+    for (const m of mates.modulos) {
+      const delModulo = EJERCICIOS_SEED.filter((e) => e.cursoSlug === "matematicas-basicas" && e.moduloSlug === m.slug && e.uso === "modulo");
+      expect(delModulo.length).toBeGreaterThanOrEqual(PREGUNTAS_MINIMAS);
+      expect(delModulo.length).toBeLessThanOrEqual(PREGUNTAS_MAXIMAS);
+      expect(new Set(delModulo.map((e) => e.conceptoSlug))).toEqual(new Set(m.conceptos.map((c) => c.slug)));
+    }
+  });
+
+  it("debajo de cada vídeo hay una pregunta fácil (uso «video») del concepto que explica ese vídeo", () => {
+    for (const m of mates.modulos) {
+      for (const clase of m.clases) {
+        const delVideo = EJERCICIOS_SEED.filter((e) => e.uso === "video" && e.moduloSlug === m.slug && e.claseSlug === clase.slug);
+        expect(delVideo, clase.slug).toHaveLength(1);
+        // El mismo concepto que las preguntas del test del módulo que remiten a ese vídeo.
+        const delTest = EJERCICIOS_SEED.find((e) => e.uso === "modulo" && e.claseSlug === clase.slug)!;
+        expect(delVideo[0].conceptoSlug).toBe(delTest.conceptoSlug);
+      }
+    }
+    expect(EJERCICIOS_SEED.filter((e) => e.uso === "video")).toHaveLength(6);
+  });
+
+  it("cada ejercicio apunta a un concepto y una clase de su módulo, con un segundo dentro del vídeo", () => {
+    for (const e of EJERCICIOS_SEED) {
+      const m = mates.modulos.find((x) => x.slug === e.moduloSlug);
+      expect(m, e.enunciado).toBeDefined();
+      expect(m!.conceptos.some((c) => c.slug === e.conceptoSlug), e.enunciado).toBe(true);
+      const clase = m!.clases.find((c) => c.slug === e.claseSlug);
+      expect(clase, e.enunciado).toBeDefined();
+      expect(e.segundoReferencia).toBeGreaterThanOrEqual(0);
+      expect(e.segundoReferencia).toBeLessThan(clase!.duracionSegundos);
+    }
+  });
+
+  it("son preguntas fáciles que se corrigen sin IA y con una solución válida", () => {
+    for (const e of EJERCICIOS_SEED) {
+      expect(["test", "respuesta_corta"]).toContain(e.tipo);
+      if (e.tipo === "test") {
+        expect(e.opciones!.length).toBeGreaterThanOrEqual(2);
+        expect(Number.isInteger(e.solucion) && (e.solucion as number) < e.opciones!.length).toBe(true);
+      } else {
+        expect(e.opciones).toBeUndefined();
+        expect(String(e.solucion).trim().length).toBeGreaterThan(0);
+      }
+    }
+    const enunciados = EJERCICIOS_SEED.map((e) => e.enunciado);
+    expect(new Set(enunciados).size).toBe(enunciados.length);
   });
 });
 
