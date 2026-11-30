@@ -41,7 +41,7 @@ Para probar desde tu teléfono en la misma red wifi, abre `http://<IP-de-tu-orde
 | `npm run db:up` / `npm run db:down` | Arranca o para la BBDD local en Docker, en el puerto 5433 (ver [docs/bbdd](docs/bbdd/README.md#5-entornos-y-variables-de-entorno)) |
 | `npm run db:generate` | Genera la migración SQL en `drizzle/` a partir del esquema (`src/lib/db/schema/`) |
 | `npm run db:migrate` | Aplica las migraciones pendientes a la BBDD de `DATABASE_URL` |
-| `npm run db:seed` | Crea los datos de la demo (6 cursos publicados, 10 alumnos, profesor y admin, y las plantillas de ejercicios de `data/ejemplos-profesor/`). Se puede repetir. Solo en la BBDD local, salvo `SEED_PERMITIR_REMOTO=1` (ver [docs/bbdd](docs/bbdd/README.md#sembrar-los-datos-de-la-demo)) |
+| `npm run db:seed` | Crea los datos de la demo (7 cursos publicados, 10 alumnos, profesor y admin, y las plantillas de ejercicios de `data/ejemplos-profesor/`). Se puede repetir. Solo en la BBDD local, salvo `SEED_PERMITIR_REMOTO=1` (ver [docs/bbdd](docs/bbdd/README.md#sembrar-los-datos-de-la-demo)) |
 | `npm run db:seed:actividad` | Crea la **actividad simulada** del Radar (#5): 20 alumnos más, con intentos, dudas al tutor y progreso. Va **después** de `db:seed` y de aprobar el banco de ejercicios. Se puede repetir. No toca a Lucía ni a Pablo (demo en directo) |
 | `npm run db:studio` | Abre Drizzle Studio para ver y editar los datos |
 | `npm run generar:material` | Genera el resumen, las tarjetas y la infografía de cada vídeo y los guarda sin revisar en la BBDD (`material_clase`); `-- m2-css` para un módulo, `-- --forzar` para regenerar lo no revisado. Revísalo con `npm run db:studio` y pon `revisado` a `true` |

@@ -24,6 +24,7 @@ import {
   curso,
   cursoImagen,
   documento,
+  ejercicio,
   matricula,
   modulo,
   plantillaEjercicio,
@@ -35,6 +36,7 @@ import {
 import {
   BANNERS_CURSO,
   CONTRASENA_DEMO,
+  EJERCICIOS_SEED,
   USUARIO_IA_FORO,
   construirCatalogos,
   construirMatriculas,
@@ -62,6 +64,7 @@ export type RecuentoSeed = Record<
   | "matricula"
   | "progreso"
   | "plantilla_ejercicio"
+  | "ejercicio"
   | "curso_imagen"
   | "tema_foro"
   | "comentario_foro"
@@ -192,6 +195,35 @@ export async function sembrar(db: Db): Promise<RecuentoSeed> {
         });
     }
 
+    // Ejercicios de matemáticas (EJERCICIOS_SEED: test del módulo y pregunta de cada vídeo), ya aprobados. Sin clave natural: un ejercicio se
+    // reconoce por (módulo, uso, enunciado). Si ya existe no se toca: borrarlo se llevaría los intentos de los alumnos.
+    for (const e of EJERCICIOS_SEED) {
+      const moduloId = moduloIds.get(`${e.cursoSlug}/${e.moduloSlug}`);
+      const claseId = claseIds.get(`${e.cursoSlug}/${e.moduloSlug}/${e.claseSlug}`);
+      const [con] = moduloId
+        ? await tx.select({ id: concepto.id }).from(concepto).where(and(eq(concepto.moduloId, moduloId), eq(concepto.slug, e.conceptoSlug)))
+        : [];
+      if (!moduloId || !claseId || !con) throw new Error(`El ejercicio «${e.enunciado}» no es de ningún módulo, clase o concepto del curso.`);
+      const [existe] = await tx
+        .select({ id: ejercicio.id })
+        .from(ejercicio)
+        .where(and(eq(ejercicio.moduloId, moduloId), eq(ejercicio.uso, e.uso), eq(ejercicio.enunciado, e.enunciado)))
+        .limit(1);
+      if (existe) continue;
+      await tx.insert(ejercicio).values({
+        moduloId,
+        conceptoId: con.id,
+        claseId,
+        segundoReferencia: e.segundoReferencia,
+        tipo: e.tipo,
+        uso: e.uso,
+        enunciado: e.enunciado,
+        opciones: e.opciones ?? null,
+        solucion: e.solucion,
+        estado: "aprobado",
+      });
+    }
+
     const filas = await tx
       .insert(usuario)
       .values(usuarios)
@@ -315,6 +347,7 @@ export async function sembrar(db: Db): Promise<RecuentoSeed> {
     matricula: await contar(matricula),
     progreso: await contar(progreso),
     plantilla_ejercicio: await contar(plantillaEjercicio),
+    ejercicio: await contar(ejercicio),
     curso_imagen: await contar(cursoImagen),
     tema_foro: await contar(temaForo),
     comentario_foro: await contar(comentarioForo),

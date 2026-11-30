@@ -267,7 +267,7 @@ El revisor es necesario en producción por dos motivos: con 400 vídeos el tutor
 | Entra | Por qué |
 |---|---|
 | PWA mobile-first con portada pública, panel del alumno, Curso y Módulo, y ruta sugerida | Es el recorrido de la demo, que se hará desde el teléfono |
-| Catálogo de 4 módulos y 12 vídeos, cargado en la BBDD con el seed (desde `catalog.json`). Los otros 5 cursos del seed son **solo de escaparate** en la portada, sin contenido | Condición del reto: el catálogo se da por cargado |
+| Catálogo de 4 módulos y 12 vídeos, cargado en la BBDD con el seed (desde `catalog.json`). Los otros 6 cursos del seed son **solo de escaparate** en la portada, sin contenido, salvo **Matemáticas básicas**: 2 módulos con 6 vídeos reales de YouTube y el banco del test de cada módulo (6 preguntas fáciles, sin IA), para la demo de certificados | Condición del reto: el catálogo se da por cargado |
 | **Login simulado** con usuarios de demo de cada rol | Permite enseñar el acceso al curso y la vista del profesor sin montar la autenticación real |
 | Diagnóstico inicial por intereses y ruta personal (H6) | Responde a «los itinerarios son iguales para todos» y es el centro de la demo |
 | **Compra simulada:** Apuntarse → login → pago de prueba → matrícula → acceso | Enseña el circuito completo sin depender de Stripe |

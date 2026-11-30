@@ -220,3 +220,24 @@ describe("créditos", () => {
     for (const autor of ["Kiko Palomares", "Dorian Desings", "Lucide", "Simple Icons"]) expect(html).toContain(autor);
   });
 });
+
+describe("Consultar certificado (público, sin sesión)", () => {
+  it("en web es un botón de la barra superior que lleva a /verificar; en móvil ahí no se ve", () => {
+    const html = renderToStaticMarkup(<BarraSuperior usuario={<span data-usuario />} />);
+    const enlace = html.match(/<a[^>]*href="\/verificar"[^>]*>/)?.[0] ?? "";
+    expect(enlace).toContain("hidden");
+    expect(enlace).toContain("lg:inline-flex");
+    expect(html).toMatch(/href="\/verificar"[^>]*>(?:(?!<\/a>).)*Consultar certificado/);
+  });
+
+  it("en móvil está en el menú «Más» (también sin sesión) y no se repite en la barra lateral de web", () => {
+    expect(destinosPintados(renderToStaticMarkup(<ListaSecundarios pathname="/" conConsultarCertificado />))).toContain("certificados");
+    expect(elemento(renderToStaticMarkup(<ListaSecundarios pathname="/" conConsultarCertificado />), "certificados")).toContain('href="/verificar"');
+    expect(destinosPintados(renderToStaticMarkup(<BarraLateral pathname="/" />))).not.toContain("certificados");
+  });
+
+  it("se marca activo en la consulta y en la página de un certificado", () => {
+    const html = renderToStaticMarkup(<ListaSecundarios pathname="/verificar/abc" conConsultarCertificado />);
+    expect(elemento(html, "certificados")).toContain('aria-current="page"');
+  });
+});

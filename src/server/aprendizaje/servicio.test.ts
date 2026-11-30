@@ -2,10 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq, sql } from "drizzle-orm";
 import type { corregir as corregirReal } from "@/lib/agentes/corrector";
 import { clase, concepto, ejercicio, intento, intentoEvaluacion, modulo, progreso, usoIa, usuario } from "@/lib/db/schema";
+import { EJERCICIOS_SEED } from "@/lib/db/seed/datos";
 import { sembrar } from "@/lib/db/seed/sembrar";
 import { bdPruebasDisponible, crearBdPrueba, type BdPrueba } from "@/lib/db/test-utils";
 import type { UsuarioSesion } from "@/server/auth/roles";
-import { empezarTestModulo, entregarTestModulo } from "./servicio";
+import { comprobarTestVideo, empezarTestModulo, entregarTestModulo, testsDeLosVideos } from "./servicio";
 
 const hayBd = await bdPruebasDisponible();
 
@@ -79,6 +80,48 @@ describe.skipIf(!hayBd)("test del módulo con la sesión del usuario (con BBDD r
     await expect(empezarTestModulo(await sesion("sincurso.test@demo.test"), "m2-css", bd.db)).rejects.toMatchObject({ codigo: "PROHIBIDO" });
     await expect(empezarTestModulo(await sesion("carmen@demo.test"), "m9-nada", bd.db)).rejects.toMatchObject({ codigo: "NO_ENCONTRADO" });
     await expect(empezarTestModulo(await sesion("carmen@demo.test"), "m1-html", bd.db)).rejects.toMatchObject({ codigo: "NO_ENCONTRADO" });
+  });
+
+  it("empezar en un módulo de otro curso (matemáticas básicas): con el curso da sus preguntas sembradas; sin él, 403", async () => {
+    const test = await empezarTestModulo(await sesion("lucia@demo.test"), "mat1-sumas-restas", bd.db, { azar });
+    expect(test.moduloId).toBe("mat1-sumas-restas");
+    expect(test.preguntas).toHaveLength(6);
+    expect(test.preguntas.every((p) => p.moduloId === "mat1-sumas-restas" && p.referencia.videoId.startsWith("mat-v"))).toBe(true);
+    // Marta no tiene el curso de matemáticas (sí el de la demo).
+    await expect(empezarTestModulo(await sesion("marta@demo.test"), "mat1-sumas-restas", bd.db)).rejects.toMatchObject({ codigo: "PROHIBIDO" });
+  });
+
+  it("entregar en matemáticas con todo bien: aprueba y completa el módulo, corregido sin IA ni consultas", async () => {
+    const lucia = await sesion("lucia@demo.test");
+    const test = await empezarTestModulo(lucia, "mat2-multiplicacion-division", bd.db, { azar });
+    const solucion = new Map(EJERCICIOS_SEED.map((e) => [e.enunciado, e.solucion]));
+    const respuestas = test.preguntas.map((p) => ({ ejercicioId: p.id, respuesta: solucion.get(p.enunciado)! }));
+
+    // Sin deps: el corrector de verdad (test y respuesta corta no llaman a la IA).
+    const r = await entregarTestModulo(lucia, "mat2-multiplicacion-division", { firma: test.firma, respuestas }, bd.db);
+
+    expect(r).toMatchObject({ nota: 10, aprobado: true, estado: "completado" });
+    const [fila] = await bd.db
+      .select({ estado: progreso.estado })
+      .from(progreso)
+      .innerJoin(modulo, eq(modulo.id, progreso.moduloId))
+      .where(and(eq(progreso.usuarioId, lucia.id), eq(modulo.slug, "mat2-multiplicacion-division")));
+    expect(fila.estado).toBe("completado");
+    expect(await bd.db.select().from(usoIa)).toEqual([]);
+  });
+
+  it("tests de vídeo en matemáticas: una pregunta debajo de cada vídeo y, bien respondida, el vídeo queda superado", async () => {
+    const lucia = await sesion("lucia@demo.test");
+    const tests = await testsDeLosVideos(lucia, "mat1-sumas-restas", bd.db);
+    expect(Object.keys(tests.porVideo).sort()).toEqual(["mat-v01", "mat-v02", "mat-v03"]);
+    expect(Object.values(tests.porVideo).every((ps) => ps.length === 1)).toBe(true);
+
+    const [pregunta] = tests.porVideo["mat-v02"];
+    const solucion = EJERCICIOS_SEED.find((e) => e.enunciado === pregunta.enunciado)!.solucion;
+    const bien = await comprobarTestVideo(lucia, "mat1-sumas-restas", { videoId: "mat-v02", respuestas: [{ ejercicioId: pregunta.id, respuesta: solucion }] }, bd.db);
+    expect(bien.superado).toBe(true);
+    const mal = await comprobarTestVideo(lucia, "mat1-sumas-restas", { videoId: "mat-v02", respuestas: [{ ejercicioId: pregunta.id, respuesta: "999" }] }, bd.db);
+    expect(mal.superado).toBe(false);
   });
 
   it("empezar: si no le quedan consultas para las preguntas con IA, no se abre (429) y no gasta nada", async () => {

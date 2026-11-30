@@ -131,22 +131,40 @@ export function construirTranscripciones(catalogo: Catalogo, leer: (fichero: str
   );
 }
 
-/** Un curso más del catálogo de demo: sin clases (clase.video_url es obligatorio y no se inventan vídeos). */
+/**
+ * Un curso más del catálogo de demo. Los conceptos y las clases son opcionales: sin ellos el módulo no tiene
+ * ninguno (clase.video_url es obligatorio y no se inventan vídeos; solo se ponen vídeos reales de YouTube).
+ */
 function cursoExtra(
   categoria: CatalogoSeed["categoria"],
   curso: Omit<CatalogoSeed["curso"], "publicado">,
-  modulos: { slug: string; titulo: string; descripcion: string }[],
+  modulos: {
+    slug: string;
+    titulo: string;
+    descripcion: string;
+    conceptos?: CatalogoSeed["modulos"][number]["conceptos"];
+    clases?: { slug: string; titulo: string; youtubeId: string; duracionSegundos: number }[];
+  }[],
 ): CatalogoSeed {
   return {
     categoria,
     curso: { ...curso, publicado: true },
-    modulos: modulos.map((m, i) => ({ ...m, ordenSugerido: i + 1, conceptos: [], clases: [] })),
+    modulos: modulos.map(({ clases, conceptos, ...m }, i) => ({
+      ...m,
+      ordenSugerido: i + 1,
+      conceptos: conceptos ?? [],
+      clases: (clases ?? []).map(({ youtubeId, ...c }, j) => ({
+        ...c,
+        videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+        orden: j + 1,
+      })),
+    })),
   };
 }
 
 const PROGRAMACION = { slug: "programacion", nombre: "Programación" };
 
-/** 5 cursos más, en otras categorías, para que la búsqueda y los filtros de la home tengan sentido. */
+/** 6 cursos más, en otras categorías, para que la búsqueda y los filtros de la home tengan sentido. */
 export const CURSOS_EXTRA: CatalogoSeed[] = [
   cursoExtra(
     PROGRAMACION,
@@ -217,6 +235,48 @@ export const CURSOS_EXTRA: CatalogoSeed[] = [
       { slug: "o3-ofimatica", titulo: "Ofimática", descripcion: "Procesador de textos, hoja de cálculo y correo electrónico para el examen práctico." },
     ],
   ),
+  cursoExtra(
+    { slug: "matematicas", nombre: "Matemáticas" },
+    {
+      slug: "matematicas-basicas",
+      titulo: "Matemáticas básicas",
+      descripcion: "Repasa las cuatro operaciones con ejemplos sencillos del día a día: sumar, restar, multiplicar y dividir.",
+      precioCentimos: 0,
+    },
+    [
+      {
+        slug: "mat1-sumas-restas",
+        titulo: "Sumas y restas",
+        descripcion: "Suma y resta números de una y varias cifras, llevando y pidiendo prestado.",
+        conceptos: [
+          { slug: "mat-suma", nombre: "Sumar números" },
+          { slug: "mat-resta", nombre: "Restar números" },
+          { slug: "mat-llevadas", nombre: "Sumas y restas llevando" },
+        ],
+        // Vídeos reales de YouTube, uno por concepto (comprobados el 30/11/2026).
+        clases: [
+          { slug: "mat-v01", titulo: "Aprendo a sumar", youtubeId: "sNsbo5EmTrM", duracionSegundos: 457 },
+          { slug: "mat-v02", titulo: "Sumas y restas", youtubeId: "LkxRl5bKD6I", duracionSegundos: 483 },
+          { slug: "mat-v03", titulo: "Sumas llevando", youtubeId: "X5Rc04AKHVc", duracionSegundos: 245 },
+        ],
+      },
+      {
+        slug: "mat2-multiplicacion-division",
+        titulo: "Multiplicación y división",
+        descripcion: "Las tablas de multiplicar, multiplicar por varias cifras y dividir con resto.",
+        conceptos: [
+          { slug: "mat-tablas", nombre: "Tablas de multiplicar" },
+          { slug: "mat-multiplicar", nombre: "Multiplicar por varias cifras" },
+          { slug: "mat-dividir", nombre: "Dividir y el resto" },
+        ],
+        clases: [
+          { slug: "mat-v04", titulo: "La multiplicación y las tablas", youtubeId: "-500nVx-rZA", duracionSegundos: 288 },
+          { slug: "mat-v05", titulo: "Multiplicar por dos cifras", youtubeId: "PdeaZJIXC84", duracionSegundos: 153 },
+          { slug: "mat-v06", titulo: "La división con resto", youtubeId: "hwNrpRxGyHY", duracionSegundos: 269 },
+        ],
+      },
+    ],
+  ),
 ];
 
 /** Todos los cursos del seed: el de catalog.json (el de la demo) primero y luego CURSOS_EXTRA. */
@@ -234,6 +294,7 @@ const ALUMNOS_EXTRA: Record<string, number[]> = {
   "cocina-mediterranea-saludable": [1, 2, 4, 6, 8, 9],
   "costura-para-principiantes": [4, 7],
   "oposiciones-auxiliar-administrativo": [2, 5, 9],
+  "matematicas-basicas": [0, 1, 3, 7], // Lucía (la de la demo) incluida, para poder entrar en el curso
 };
 
 export interface MatriculaSeed {
@@ -298,6 +359,166 @@ export function construirPlantillas(catalogo: CatalogoSeed, plantillas: Plantill
   });
 }
 
+/**
+ * Ejercicio del banco del seed (tabla `ejercicio`), con el módulo, el concepto y la clase por su clave natural.
+ * Se siembran ya aprobados: `uso = modulo` son las del test del módulo, `uso = video`, la pregunta de debajo de cada
+ * vídeo, y `uso = examen`, las del examen final del curso (src/server/examen).
+ */
+export interface EjercicioSeed {
+  uso: "modulo" | "video" | "examen";
+  cursoSlug: string;
+  moduloSlug: string;
+  conceptoSlug: string;
+  claseSlug: string;
+  /** Momento del vídeo que hay que repasar si se falla (0: el principio, a falta de transcripción). */
+  segundoReferencia: number;
+  tipo: "test" | "respuesta_corta";
+  enunciado: string;
+  opciones?: string[];
+  solucion: number | string;
+}
+
+const MATES = "matematicas-basicas";
+const SUMAS = { uso: "modulo" as const, cursoSlug: MATES, moduloSlug: "mat1-sumas-restas", segundoReferencia: 0 };
+const MULTI = { uso: "modulo" as const, cursoSlug: MATES, moduloSlug: "mat2-multiplicacion-division", segundoReferencia: 0 };
+const VIDEO_SUMAS = { ...SUMAS, uso: "video" as const };
+const VIDEO_MULTI = { ...MULTI, uso: "video" as const };
+const EXAMEN_SUMAS = { ...SUMAS, uso: "examen" as const };
+const EXAMEN_MULTI = { ...MULTI, uso: "examen" as const };
+
+/**
+ * Matemáticas básicas: el banco del test de cada módulo (6 preguntas fáciles por módulo, 2 por concepto; el test
+ * necesita al menos PREGUNTAS_MINIMAS), una pregunta debajo de cada vídeo, que desbloquea el siguiente, y las 10 del
+ * examen final fácil (5 por módulo), que se abre al completar los dos módulos y da el certificado.
+ * Solo test y respuesta corta: se corrigen sin IA ni consultas.
+ */
+export const EJERCICIOS_SEED: EjercicioSeed[] = [
+  // ── Sumas y restas ──
+  { ...SUMAS, conceptoSlug: "mat-suma", claseSlug: "mat-v01", tipo: "test", enunciado: "¿Cuánto es 3 + 4?", opciones: ["6", "7", "8", "9"], solucion: 1 },
+  {
+    ...SUMAS,
+    conceptoSlug: "mat-suma",
+    claseSlug: "mat-v01",
+    tipo: "respuesta_corta",
+    enunciado: "Tienes 5 caramelos y te dan 2 más. ¿Cuántos caramelos tienes ahora? Escribe solo el número.",
+    solucion: "7",
+  },
+  { ...SUMAS, conceptoSlug: "mat-resta", claseSlug: "mat-v02", tipo: "test", enunciado: "¿Cuánto es 9 − 4?", opciones: ["3", "4", "5", "6"], solucion: 2 },
+  {
+    ...SUMAS,
+    conceptoSlug: "mat-resta",
+    claseSlug: "mat-v02",
+    tipo: "respuesta_corta",
+    enunciado: "Tienes 10 globos y se escapan 3. ¿Cuántos globos te quedan? Escribe solo el número.",
+    solucion: "7",
+  },
+  { ...SUMAS, conceptoSlug: "mat-llevadas", claseSlug: "mat-v03", tipo: "test", enunciado: "¿Cuánto es 18 + 5?", opciones: ["13", "22", "23", "24"], solucion: 2 },
+  {
+    ...SUMAS,
+    conceptoSlug: "mat-llevadas",
+    claseSlug: "mat-v03",
+    tipo: "respuesta_corta",
+    enunciado: "¿Cuánto es 27 + 15? Escribe solo el número.",
+    solucion: "42",
+  },
+  // ── Multiplicación y división ──
+  { ...MULTI, conceptoSlug: "mat-tablas", claseSlug: "mat-v04", tipo: "test", enunciado: "¿Cuánto es 3 × 4?", opciones: ["7", "12", "14", "34"], solucion: 1 },
+  {
+    ...MULTI,
+    conceptoSlug: "mat-tablas",
+    claseSlug: "mat-v04",
+    tipo: "respuesta_corta",
+    enunciado: "¿Cuánto es 5 × 6? Escribe solo el número.",
+    solucion: "30",
+  },
+  { ...MULTI, conceptoSlug: "mat-multiplicar", claseSlug: "mat-v05", tipo: "test", enunciado: "¿Cuánto es 12 × 3?", opciones: ["15", "32", "36", "123"], solucion: 2 },
+  {
+    ...MULTI,
+    conceptoSlug: "mat-multiplicar",
+    claseSlug: "mat-v05",
+    tipo: "respuesta_corta",
+    enunciado: "¿Cuánto es 21 × 4? Escribe solo el número.",
+    solucion: "84",
+  },
+  {
+    ...MULTI,
+    conceptoSlug: "mat-dividir",
+    claseSlug: "mat-v06",
+    tipo: "test",
+    enunciado: "Repartes 12 galletas entre 3 amigos, a partes iguales. ¿Cuántas galletas recibe cada uno?",
+    opciones: ["3", "4", "6", "9"],
+    solucion: 1,
+  },
+  {
+    ...MULTI,
+    conceptoSlug: "mat-dividir",
+    claseSlug: "mat-v06",
+    tipo: "respuesta_corta",
+    enunciado: "Al dividir 7 entre 2, ¿cuánto sobra (el resto)? Escribe solo el número.",
+    solucion: "1",
+  },
+  // ── Una pregunta debajo de cada vídeo ──
+  { ...VIDEO_SUMAS, conceptoSlug: "mat-suma", claseSlug: "mat-v01", tipo: "test", enunciado: "¿Cuánto es 2 + 2?", opciones: ["3", "4", "5"], solucion: 1 },
+  { ...VIDEO_SUMAS, conceptoSlug: "mat-resta", claseSlug: "mat-v02", tipo: "test", enunciado: "¿Cuánto es 5 − 1?", opciones: ["4", "5", "6"], solucion: 0 },
+  {
+    ...VIDEO_SUMAS,
+    conceptoSlug: "mat-llevadas",
+    claseSlug: "mat-v03",
+    tipo: "respuesta_corta",
+    enunciado: "¿Cuánto es 9 + 3? Escribe solo el número.",
+    solucion: "12",
+  },
+  { ...VIDEO_MULTI, conceptoSlug: "mat-tablas", claseSlug: "mat-v04", tipo: "test", enunciado: "¿Cuánto es 2 × 5?", opciones: ["7", "10", "25"], solucion: 1 },
+  { ...VIDEO_MULTI, conceptoSlug: "mat-multiplicar", claseSlug: "mat-v05", tipo: "test", enunciado: "¿Cuánto es 10 × 2?", opciones: ["12", "20", "102"], solucion: 1 },
+  {
+    ...VIDEO_MULTI,
+    conceptoSlug: "mat-dividir",
+    claseSlug: "mat-v06",
+    tipo: "respuesta_corta",
+    enunciado: "Repartes 8 cromos entre 2 amigos, a partes iguales. ¿Cuántos recibe cada uno? Escribe solo el número.",
+    solucion: "4",
+  },
+  // ── Examen final: 5 por módulo ──
+  { ...EXAMEN_SUMAS, conceptoSlug: "mat-suma", claseSlug: "mat-v01", tipo: "test", enunciado: "¿Cuánto es 6 + 3?", opciones: ["8", "9", "10"], solucion: 1 },
+  {
+    ...EXAMEN_SUMAS,
+    conceptoSlug: "mat-suma",
+    claseSlug: "mat-v01",
+    tipo: "respuesta_corta",
+    enunciado: "En una clase hay 10 niños y 10 niñas. ¿Cuántos alumnos hay en total? Escribe solo el número.",
+    solucion: "20",
+  },
+  { ...EXAMEN_SUMAS, conceptoSlug: "mat-resta", claseSlug: "mat-v02", tipo: "test", enunciado: "¿Cuánto es 8 − 5?", opciones: ["2", "3", "13"], solucion: 1 },
+  {
+    ...EXAMEN_SUMAS,
+    conceptoSlug: "mat-resta",
+    claseSlug: "mat-v02",
+    tipo: "respuesta_corta",
+    enunciado: "Tienes 15 € y gastas 5 €. ¿Cuántos euros te quedan? Escribe solo el número.",
+    solucion: "10",
+  },
+  { ...EXAMEN_SUMAS, conceptoSlug: "mat-llevadas", claseSlug: "mat-v03", tipo: "test", enunciado: "¿Cuánto es 19 + 6?", opciones: ["24", "25", "115"], solucion: 1 },
+  { ...EXAMEN_MULTI, conceptoSlug: "mat-tablas", claseSlug: "mat-v04", tipo: "test", enunciado: "¿Cuánto es 4 × 2?", opciones: ["6", "8", "42"], solucion: 1 },
+  {
+    ...EXAMEN_MULTI,
+    conceptoSlug: "mat-tablas",
+    claseSlug: "mat-v04",
+    tipo: "respuesta_corta",
+    enunciado: "¿Cuánto es 3 × 3? Escribe solo el número.",
+    solucion: "9",
+  },
+  { ...EXAMEN_MULTI, conceptoSlug: "mat-multiplicar", claseSlug: "mat-v05", tipo: "test", enunciado: "¿Cuánto es 11 × 2?", opciones: ["13", "22", "112"], solucion: 1 },
+  { ...EXAMEN_MULTI, conceptoSlug: "mat-dividir", claseSlug: "mat-v06", tipo: "test", enunciado: "¿Cuánto es 10 ÷ 2?", opciones: ["5", "8", "20"], solucion: 0 },
+  {
+    ...EXAMEN_MULTI,
+    conceptoSlug: "mat-dividir",
+    claseSlug: "mat-v06",
+    tipo: "respuesta_corta",
+    enunciado: "Al dividir 9 entre 4, ¿cuánto sobra (el resto)? Escribe solo el número.",
+    solucion: "1",
+  },
+];
+
 const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1"]);
 
 /**
@@ -335,6 +556,7 @@ export const BANNERS_CURSO: Record<string, string> = {
   "cocina-mediterranea-saludable": "/banners/cocina-mediterranea-saludable.webp",
   "costura-para-principiantes": "/banners/costura-para-principiantes.webp",
   "oposiciones-auxiliar-administrativo": "/banners/oposiciones-auxiliar-administrativo.webp",
+  "matematicas-basicas": "/banners/matematicas-basicas.webp",
 };
 
 /**

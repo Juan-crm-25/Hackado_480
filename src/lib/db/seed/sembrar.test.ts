@@ -4,7 +4,22 @@ import { bdPruebasDisponible, crearBdPrueba, type BdPrueba } from "../test-utils
 import { comprobarContrasena } from "../../contrasena";
 import m2Css from "../../../../data/ejemplos-profesor/m2-css.json";
 import { FRASES_SENSEI } from "../../foro";
-import { clase, comentarioForo, cuenta, curso, cursoImagen, documento, matricula, modulo, plantillaEjercicio, puntoForo, temaForo, usuario } from "../schema";
+import {
+  clase,
+  comentarioForo,
+  concepto,
+  cuenta,
+  curso,
+  cursoImagen,
+  documento,
+  ejercicio,
+  matricula,
+  modulo,
+  plantillaEjercicio,
+  puntoForo,
+  temaForo,
+  usuario,
+} from "../schema";
 import { parsearMarkdown } from "../../transcripciones";
 import { CONTRASENA_DEMO, EMAIL_IA_FORO } from "./datos";
 import { sembrar } from "./sembrar";
@@ -23,18 +38,19 @@ describe.skipIf(!hayBd)("sembrar (con BBDD real)", () => {
   it("crea el curso, los usuarios y sus matrículas", async () => {
     const recuento = await sembrar(bd.db);
     expect(recuento).toEqual({
-      categoria: 5,
-      curso: 6,
-      modulo: 18,
-      concepto: 12,
-      clase: 12,
+      categoria: 6,
+      curso: 7,
+      modulo: 20,
+      concepto: 18,
+      clase: 18, // 12 del curso de la demo y 6 de matemáticas básicas
       documento: 12, // la transcripción de cada vídeo (#39)
       usuario: 13, // 12 de la demo + Sensei, la IA del foro
       cuenta: 12, // Sensei no tiene cuenta: no puede iniciar sesión
-      matricula: 34,
+      matricula: 38,
       progreso: 2, // Lucía: HTML completado y CSS en curso (sin dominados, decisión 9)
       plantilla_ejercicio: 4,
-      curso_imagen: 6,
+      ejercicio: 28, // matemáticas básicas: 12 del test de sus 2 módulos, 1 debajo de cada uno de sus 6 vídeos y 10 del examen final
+      curso_imagen: 7,
       tema_foro: 6,
       comentario_foro: 26,
       punto_foro: 2,
@@ -84,18 +100,40 @@ describe.skipIf(!hayBd)("sembrar (con BBDD real)", () => {
     expect(fragmentos.every((f, i) => i === 0 || f.inicio > fragmentos[i - 1].inicio)).toBe(true);
   });
 
+  it("siembra los ejercicios de matemáticas aprobados: el test de cada módulo, una pregunta debajo de cada vídeo y el examen final", async () => {
+    const filas = await bd.db
+      .select({ modulo: modulo.slug, concepto: concepto.slug, clase: clase.slug, uso: ejercicio.uso, estado: ejercicio.estado, tipo: ejercicio.tipo })
+      .from(ejercicio)
+      .innerJoin(modulo, eq(modulo.id, ejercicio.moduloId))
+      .innerJoin(concepto, eq(concepto.id, ejercicio.conceptoId))
+      .innerJoin(clase, eq(clase.id, ejercicio.claseId));
+    expect(filas).toHaveLength(28);
+    expect(filas.filter((f) => f.uso === "examen")).toHaveLength(10);
+    expect(filas.every((f) => f.estado === "aprobado")).toBe(true);
+    const delTest = filas.filter((f) => f.uso === "modulo");
+    expect(delTest.filter((f) => f.modulo === "mat1-sumas-restas")).toHaveLength(6);
+    expect(delTest.filter((f) => f.modulo === "mat2-multiplicacion-division")).toHaveLength(6);
+    // Una pregunta debajo de cada vídeo.
+    const deVideo = filas.filter((f) => f.uso === "video");
+    expect(deVideo.map((f) => f.clase).sort()).toEqual(["mat-v01", "mat-v02", "mat-v03", "mat-v04", "mat-v05", "mat-v06"]);
+    expect(filas.find((f) => f.concepto === "mat-dividir")!.clase).toBe("mat-v06");
+  });
+
   it("es idempotente: repetirlo deja los mismos datos", async () => {
+    const ejerciciosAntes = await bd.db.select().from(ejercicio).orderBy(ejercicio.id);
     const antes = await bd.db.select().from(usuario).orderBy(usuario.email);
     const cuentasAntes = await bd.db.select().from(cuenta).orderBy(cuenta.id);
     const comentariosAntes = await bd.db.select().from(comentarioForo).orderBy(comentarioForo.id);
     const recuento = await sembrar(bd.db);
-    expect(recuento).toMatchObject({ curso: 6, modulo: 18, usuario: 13, cuenta: 12, matricula: 34, clase: 12, documento: 12, progreso: 2, curso_imagen: 6 });
+    expect(recuento).toMatchObject({ curso: 7, modulo: 20, usuario: 13, cuenta: 12, matricula: 38, clase: 18, documento: 12, progreso: 2, curso_imagen: 7, ejercicio: 28 });
     // El foro no se duplica: un tema que ya existe (mismo módulo y título) no vuelve a crear sus comentarios ni sus puntos.
     expect(recuento).toMatchObject({ tema_foro: 6, comentario_foro: 26, punto_foro: 2 });
     expect(await bd.db.select().from(comentarioForo).orderBy(comentarioForo.id)).toEqual(comentariosAntes);
     expect(await bd.db.select().from(usuario).orderBy(usuario.email)).toEqual(antes);
     // La contraseña de una cuenta que ya existe no se vuelve a cifrar (ni se pisa si alguien la cambió).
     expect(await bd.db.select().from(cuenta).orderBy(cuenta.id)).toEqual(cuentasAntes);
+    // Los ejercicios no se duplican ni se borran (borrarlos se llevaría los intentos de los alumnos).
+    expect(await bd.db.select().from(ejercicio).orderBy(ejercicio.id)).toEqual(ejerciciosAntes);
   });
 
   it("siembra el foro de la demo: dudas respondidas y valoradas, respuestas de Sensei, puntos del profesor y dudas sin responder", async () => {

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq, isNull } from "drizzle-orm";
 import type { Correccion } from "@/lib/agentes/corrector";
 import { certificado, clase, concepto, curso, ejercicio, evaluacion, intento, intentoEvaluacion, modulo, progreso, usoIa, usuario } from "@/lib/db/schema";
+import { EJERCICIOS_SEED } from "@/lib/db/seed/datos";
 import { sembrar } from "@/lib/db/seed/sembrar";
 import { bdPruebasDisponible, crearBdPrueba, type BdPrueba } from "@/lib/db/test-utils";
 import { CURSO_DEMO_SLUG } from "@/lib/usuario-demo";
@@ -169,5 +170,43 @@ describe.skipIf(!hayBd)("examen final del curso (con BBDD real)", () => {
     } finally {
       await bd.db.update(ejercicio).set({ tipo: "test", opciones: ["a", "b"], solucion: 1, rubrica: null }).where(eq(ejercicio.uso, "examen"));
     }
+  });
+});
+
+describe.skipIf(!hayBd)("examen final de matemáticas básicas, con el banco del seed (con BBDD real)", () => {
+  let bd: BdPrueba;
+  const claves = cargarClaves(generarClavePrivada());
+
+  beforeAll(async () => {
+    bd = await crearBdPrueba();
+    await sembrar(bd.db);
+  });
+  afterAll(async () => {
+    await bd?.borrar();
+  });
+
+  it("Lucía completa los 2 módulos, hace el examen con las respuestas del seed, aprueba con un 10 y recibe su certificado", async () => {
+    const [lucia] = await bd.db
+      .select({ id: usuario.id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol, emailVerificado: usuario.emailVerificado })
+      .from(usuario)
+      .where(eq(usuario.email, "lucia@demo.test"));
+    const modulos = await bd.db
+      .select({ id: modulo.id })
+      .from(modulo)
+      .innerJoin(curso, eq(curso.id, modulo.cursoId))
+      .where(eq(curso.slug, "matematicas-basicas"));
+    await bd.db.insert(progreso).values(modulos.map((m) => ({ usuarioId: lucia.id, moduloId: m.id, estado: "completado" as const })));
+
+    const examen = await empezarExamen(lucia, "matematicas-basicas", bd.db);
+    expect(examen.preguntas).toHaveLength(10);
+    const solucion = new Map(EJERCICIOS_SEED.filter((e) => e.uso === "examen").map((e) => [e.enunciado, e.solucion]));
+    const respuestas = examen.preguntas.map((p) => ({ ejercicioId: p.id, respuesta: solucion.get(p.enunciado)! }));
+
+    // Sin corrector simulado: test y respuesta corta se corrigen sin IA.
+    const r = await entregarExamen(lucia, "matematicas-basicas", { firma: examen.firma, respuestas }, bd.db, { claves: () => claves });
+
+    expect(r).toMatchObject({ nota: 10, aprobado: true });
+    expect(r.certificadoId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await bd.db.select().from(usoIa)).toEqual([]);
   });
 });
