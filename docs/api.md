@@ -28,6 +28,11 @@ Los errores siempre tienen la forma `{ "error": "mensaje" }` (`ErrorApi`).
 | `GET /api/material-personal?moduloId=` | `MaterialPersonal[]` | ✅ Real (tabla `material_personal`): **solo el material del usuario de la sesión** | #2 |
 | `GET /api/modulos/:id/videos/:video/estudio` | `EstudioVideo` | ✅ Real (#39; no llama a la IA): el panel de estudio de un vídeo. Su transcripción (tabla `documento`, en bloques de ~30 s) y su resumen, tarjetas e infografía, solo lo **revisado**. Necesita el curso (401 sin sesión, 403 sin el curso); 404 si el módulo o el vídeo no existen. Sin nada todavía, listas vacías | #39 |
 | `GET /api/modulos/:id/infografias` | `InfografiasModulo` | ✅ Real (tabla `material_clase`; no llama a la IA): una por vídeo, solo las **revisadas**. Necesita el curso (401 sin sesión, 403 sin el curso); 404 si aún no hay ninguna revisada | #7, #15 |
+| `GET /api/cursos/:slug/examen` | `ExamenCurso` | ✅ Real (sin IA). El examen final: hasta 10 preguntas del banco de examen de todos los módulos, sin soluciones, con su firma. Solo si el usuario de la sesión ha completado todos los módulos (403). 429 si no le quedan consultas para las preguntas que corrige la IA | Certificados |
+| `POST /api/cursos/:slug/examen` | `ResultadoExamen` | ✅ Corrige el examen (firma: 400 si no es el que se le dio). Se aprueba con un 7: entonces emite el certificado **firmado** (Ed25519) y devuelve su código en `certificadoId`. Se puede repetir sin esperar | Certificados |
+| `GET /api/certificados` | `CertificadoFirmado[]` | ✅ Solo los certificados del usuario de la sesión (se emiten al aprobar el examen final) | Certificados |
+| `GET /api/certificados/:id` | `CertificadoVerificado` | ✅ **Público** (sin sesión): el certificado de ese código (nombre, curso, fecha y firma) y `valido`. Sin email ni ids internos. Código que no existe: 404. Pantalla: `/verificar/:id` | Certificados |
+| `GET /api/certificados/clave-publica` | `{ emisor, algoritmo, clavePublica }` | ✅ **Público**: la clave pública (PEM) para comprobar las firmas por tu cuenta | Certificados |
 
 ## Ejemplos
 

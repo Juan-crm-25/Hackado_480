@@ -9,3 +9,4 @@ export * from "./evaluaciones";
 export * from "./tutor";
 export * from "./foro";
 export * from "./premios";
+export * from "./certificados";

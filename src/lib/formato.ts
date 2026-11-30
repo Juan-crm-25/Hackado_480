@@ -30,3 +30,8 @@ export function formatoDecimal(numero: number): string {
 export function contar(n: number, singular: string, plural: string): string {
   return `${n} ${n === 1 ? singular : plural}`;
 }
+
+/** Fecha de un certificado en español y en hora de Madrid: «30 de noviembre de 2026». */
+export function fechaCertificado(iso: string): string {
+  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" }).format(new Date(iso));
+}
