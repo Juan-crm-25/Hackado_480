@@ -135,9 +135,9 @@ describe.skipIf(!hayBd)("ruta personalizada (con BBDD real)", () => {
       expect.arrayContaining([
         expect.objectContaining({ moduloId: "m1-html", estado: "completado" }),
         expect.objectContaining({ moduloId: "m2-css", estado: "en_curso" }),
-        expect.objectContaining({ moduloId: "m3-responsive", estado: "dominado" }),
       ]),
     );
+    expect(avance.progreso).toHaveLength(2); // sin módulos dominados (decisión 9)
   });
 
   it("cargarAvanceDelCurso sin BBDD devuelve una ruta vacía en vez de lanzar", async () => {

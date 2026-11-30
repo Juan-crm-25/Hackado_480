@@ -177,8 +177,8 @@ Estado: ✅ existe · 🔁 existe, se migrará a la BBDD y a esta estructura · 
 | `GET /api/clases/:id` | acceso al curso | catalogo (vídeo y documentos) | ⬜ |
 | `GET /api/yo/cursos` | usuario | matriculas (mis cursos y mi ruta) | ⬜ |
 | `POST /api/cursos/:id/invitaciones` | profesor del curso | matriculas (da acceso a un email) | ⬜ |
-| `GET /api/cursos/:id/diagnostico` | alumno | evaluaciones | ⬜ |
-| `POST /api/cursos/:id/diagnostico/intentos` | alumno | evaluaciones → matriculas (fija la ruta personal) | ⬜ |
+| `GET/PUT /api/cursos/:slug/ruta` | acceso al curso | matriculas (diagnóstico inicial por intereses: «Personaliza tu ruta» fija la ruta personal) | ✅ |
+| `GET/POST /api/modulos/:id/diagnostico` | acceso al curso | evaluaciones (diagnóstico rápido por preguntas, #6: hecho, pero fuera del MVP y sin pantalla; ver `docs/decisiones.md`, decisión 9) | ✅ |
 | `GET /api/evaluaciones/:id` · `POST /api/evaluaciones/:id/intentos` | acceso al curso | evaluaciones | ⬜ |
 | `GET /api/modulos/:id/ejercicios` | acceso al curso | aprendizaje | 🔁 |
 | `POST /api/intentos` | alumno | aprendizaje | 🔁 |

@@ -7,6 +7,8 @@ Diagnóstico rápido por módulo (#6), tests y exámenes con nota.
 
 Patrón y reglas: [docs/arquitectura.md](../../../docs/arquitectura.md).
 
+> **Fuera del MVP (30/11):** el diagnóstico rápido por preguntas y el estado `dominado` no se usan en el MVP y no tienen pantalla. El diagnóstico inicial es por intereses («Personaliza tu ruta», en `matriculas`). El código y sus tests se quedan por si se recupera. Ver `docs/decisiones.md`, decisión 9.
+
 ## Uso
 
 - `obtenerDiagnosticoModulo(usuario, moduloSlug)`: devuelve las 3 preguntas del diagnóstico rápido del módulo sin incluir la solución. Exige sesión (401) y matrícula en el curso (403).
